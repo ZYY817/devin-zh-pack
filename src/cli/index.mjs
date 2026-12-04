@@ -34,6 +34,13 @@ function versionDir(version) {
   return path.join(VERSIONS_DIR, version);
 }
 
+// NLS 词典：发布版放 resources/；开发期 work/ 里的新产物优先。
+function nlsDictPath() {
+  const dev = path.join(PROJECT_ROOT, 'work', 'nls-translations.json');
+  const rel = path.join(RESOURCES_DIR, 'nls-translations.json');
+  return exists(dev) ? dev : rel;
+}
+
 function resolveVersion() {
   const v = opt('version');
   if (v) return v;
@@ -231,7 +238,8 @@ async function main() {
       const vd = versionDir(t.version);
       console.log(`Devin 版本: ${t.version}`);
       if (!exists(path.join(vd, 'zh-CN.translation.json'))) {
-        console.log(`没有 ${t.version} 的中文资源。若是新版本，请先运行 extract + translate，再 update。`);
+        console.log(`没有 ${t.version} 的中文资源（当前包仅适配已发布资源版本）。`);
+        console.log('请等本项目更新对应版本资源，或回退 Devin 到匹配版本。');
         process.exitCode = 1;
         return;
       }
@@ -245,7 +253,7 @@ async function main() {
       console.log(`build → ${outDir}（补丁=${pkg.needsPatch}）`);
       const res = installPack({ target: t, distDir: outDir, yes: true });
       for (const a of res.actions) console.log(`  ${a}`);
-      const nlsFile = path.join(PROJECT_ROOT, 'work', 'nls-translations.json');
+      const nlsFile = nlsDictPath();
       if (exists(nlsFile)) {
         const dict = readJson(nlsFile);
         for (const c of findNlsCaches()) {
@@ -253,7 +261,7 @@ async function main() {
           console.log(`  [${c.locale}] NLS 应用 ${r.applied} 条（不安全跳过=${r.skippedUnsafe}）`);
         }
       } else {
-        console.log('  （无 work/nls-translations.json，跳过 NLS 层）');
+        console.log('  （无 NLS 词典，跳过 NLS 层）');
       }
       console.log('\n完成。完全重启 Devin 生效。');
       return;
@@ -290,7 +298,7 @@ async function main() {
     }
 
     case 'nls-apply': {
-      const file = opt('file') || path.join(PROJECT_ROOT, 'work', 'nls-translations.json');
+      const file = opt('file') || nlsDictPath();
       if (!exists(file)) { console.error(`缺少译文文件: ${file}`); process.exitCode = 1; return; }
       const dict = readJson(file);
       const caches = findNlsCaches();

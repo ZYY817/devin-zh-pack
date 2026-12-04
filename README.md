@@ -13,7 +13,9 @@ Devin Desktop 非官方简体中文语言包（Windows）。
 
 ## 一键安装（Windows）
 
-**前置条件**：Windows + 已安装 Devin Desktop + [Node.js 18+](https://nodejs.org/)
+**前置条件**：Windows + Devin Desktop + [Node.js 18+](https://nodejs.org/)
+
+**适配版本**：当前资源包适配 **Devin 1.141.2**。Devin 版本不匹配时安装器会明确报错并拒绝写入（不会装错语料），等仓库更新对应版本资源后再装。
 
 ```text
 1. 下载本仓库（Code → Download ZIP，解压）

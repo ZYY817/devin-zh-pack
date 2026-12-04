@@ -16,6 +16,7 @@ if errorlevel 1 (
 )
 
 node src/cli/index.mjs restore --yes
+node src/cli/index.mjs nls-restore --yes
 
 echo.
 echo 已还原。请重启 Devin Desktop。

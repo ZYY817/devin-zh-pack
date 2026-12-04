@@ -1,0 +1,2 @@
+# Windows 批处理文件必须 CRLF，否则中文/label 解析可能异常
+*.cmd text eol=crlf
