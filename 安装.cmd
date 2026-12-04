@@ -11,7 +11,7 @@ echo.
 where node >nul 2>&1
 if errorlevel 1 (
   echo [错误] 未检测到 Node.js。
-  echo 请先安装 Node.js 18+ : https://nodejs.org/
+  echo 请先安装 Node.js 20+ : https://nodejs.org/
   echo.
   pause
   exit /b 1

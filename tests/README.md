@@ -1,12 +1,12 @@
 # tests
 
-未来测试目录。
+自动化测试尚未实现，目前通过 `node src/cli/index.mjs verify` 校验资源完整性。
 
-建议覆盖：
+计划覆盖：
 
 - 资源树 diff
-- 占位符/HTML 保护
+- 占位符 / HTML 标签保护
 - 复数 key 处理
 - 补丁计划 dry-run
-- rollback manifest
-- DOM fallback 白名单
+- 还原 manifest
+- DOM 兜底白名单
