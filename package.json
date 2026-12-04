@@ -1,0 +1,14 @@
+{
+  "name": "devin-zh-pack",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unofficial zh-CN language pack tooling for Devin Desktop",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "devin-zh": "node src/cli/index.mjs",
+    "verify": "node src/cli/index.mjs verify"
+  }
+}

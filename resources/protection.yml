@@ -1,0 +1,22 @@
+version: 1
+preserve:
+  interpolation:
+    pattern: '\{\{[^}]+\}\}'
+    description: 'i18next 变量，例如 {{name}}、{{count}}'
+  html:
+    description: '保留所有 HTML/组件标签及其属性'
+  plurals:
+    suffixes: ['_zero', '_one', '_two', '_few', '_many', '_other']
+  commands:
+    examples: ['Ctrl+Shift+P', 'devin-zh install', 'git status']
+  identifiers:
+    examples: ['Devin', 'GitHub', 'GitLab', 'MCP', 'ACU', 'IDE', 'CLI', 'PR']
+  technical:
+    preserve:
+      - urls
+      - file_paths
+      - regexes
+      - code_blocks
+      - inline_code
+      - keyboard_shortcuts
+      - model_names

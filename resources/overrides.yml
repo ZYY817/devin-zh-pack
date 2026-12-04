@@ -1,0 +1,93 @@
+version: 1
+locale: zh-CN
+# 人工确认的翻译放这里，优先级最高。
+# 结构：
+# translation:
+#   some.key: 人工翻译
+# review:
+#   some.key: 人工翻译
+translation:
+  settings.bugs: 缺陷
+  settingsPages.postingLevels.bugs: 缺陷
+  progress.bug_other: 缺陷
+  analyticsRevamp.reviewDashboard.bugs: 缺陷
+  automations.resourceIssue: 事务
+  automations.fieldGroupIssue: 事务
+  automations.issuePanelLabel: 事务
+  automations.actionTypeMonitorSession: 分诊 Devin
+  boards.labels.devins: Devin 智能体
+  sessionsList.filterOptions.subDevin: 子 Devin
+  agents.worktree: 工作树
+  securitySidebar.legacy: 经典版
+  internalBots.pylonBot: Pylon 机器人
+  transcript.automatedMessage.checkIn: 例行检查
+  sidebar.pagesNavLabel: 页面
+  allResources.pagination: 页面
+  sidebar.origins.webapp: 网页
+  homeCustomization.light: 浅色
+  homeCustomization.paper: 浅色
+  workspace.browserPreview.designControls.light: 浅色
+  commandPalette.customizeMcps: MCP
+  settings.customizeMcpsTab: MCP
+  automations.mcps: MCP
+  serviceUserAccess.heldGrantsTypes.mcp: MCP
+  worklog.cloudSetupMcps: MCP
+  settingsPages.pluginContents.mCPs: MCP
+  budgets.limitUnitAcus: ACU
+  budgets.aiGatewayAcus: AI Gateway ACU
+  consumption.dashboard.automationAcus: Automation ACU
+  securityRedTeaming.authorization: 授权
+  securityRedTeaming.report.scopeAuthorization: 授权
+  settings.githubTokenDeniedPermissionPages: 页面
+  settings.githubTokenDeniedPermissionDiscussions: 讨论
+  settings.githubTokenDeniedPermissionPackages: 软件包
+  settings.fastUltra: 极速
+  sessionLinks.pylonIssue: 工单 #{{number}}
+  settings.light: 轻量
+  modelPickerMock.light: 轻量
+  settings.normal: 标准
+  modelPickerMock.normal: 标准
+  analyticsRevamp.cloud.keys.normal: 标准
+  settings.fedModelTierNormal: 标准
+  codeScan.scanEffortNormal: 标准
+  transcript.codeScanSetupEffortNormal: 标准
+  workspace.browserPreview.designControls.normal: 常规
+  sessionsList.prStates.open: 开启
+  securityFindings.prOpen: 开启
+  codeScan.filterPrOpen: 开启
+  billing.prScoreboard.open: 开启
+  billingTagsUi.prStateOpen: 开启
+  inbox.pr.open: 开启
+  oncall.reporting.prsPanel.open: 开启
+  oncall.reporting.prsPanel.state.open: 开启
+  projects.prState.open: 开启
+  securityPrReview.stateOpen: 开启
+  boards.plan.blockerOpen: 待处理
+  billingTagsUi.open: 待处理
+  codeScan.statusOpen: 待处理
+  coach.blockerGroups.filter.active: 待处理
+  coach.blockerGroups.status.active: 待处理
+  inbox.open: 待处理
+  promoInvites.filterOpen: 待处理
+  securityRedTeaming.coverage.statusOpen: 待处理
+  securityRedTeaming.report.statusOpen: 待处理
+  securityThreats.statusOpen: 待处理
+  usageAnalytics.columns.open: 待处理
+  analyticsRevamp.reviewDashboard.open: 待处理
+  analyticsRevamp.reviewDashboard.outcomeOpen: 待处理
+  automations.duplicate: 创建副本
+  automations.duplicateDomain: 创建副本
+  skillsCoach.redFlag.duplicate: 创建副本
+  ds.networkPolicy.duplicate: 创建副本
+  settingsPages.playbookEditorPage.duplicate: 创建副本
+  settings.webhookInstallManualHookBadge: 重复
+  codeScan.dismissalReasonDuplicate: 重复
+  securityRedTeaming.accessGraph.colFrom: 来源
+  securityRedTeaming.accessGraph.colTo: 目标
+  sidebar.botHome.compose.toLabel: 收件人
+  settings.webhookReplayFrom: 开始时间
+  settings.webhookReplayTo: 结束时间
+  inbox.from: 来自
+  securityRedTeaming.requests.columnRequest: 请求
+  settings.memberPane.request: 请求
+review: {}
