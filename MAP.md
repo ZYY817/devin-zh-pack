@@ -14,7 +14,7 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 | 核心流水线 | `src/detect/extract/diff/translate/build` 已实现并跑通（extract 35,364 条 / verify 占位符 0 冲突） | [docs/map/core-pipeline.md](docs/map/core-pipeline.md) | 已核对——2026-12-03 |
 | 安装与注入 | `src/install` 已实现（gu 注册表补丁 + 备份回滚），已安装到本机 1.141.2；`src/inject` CDP 未实现 | [docs/map/installation.md](docs/map/installation.md) | 已核对——补丁已装，界面验证待定 |
 | 运行时与兜底 | `src/runtime/dom-fallback.js`（随翻译 chunk 加载）+ `resources/dom-fallback.json` 词典 | [docs/map/runtime.md](docs/map/runtime.md) | 已核对——已实现并安装，渲染待确认 |
-| 验证体系 | `tests/`、`scripts/`、截图与人工验收 | [docs/map/qa.md](docs/map/qa.md)；[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | 推测——仅规划 |
+| 验证体系 | `tests/` 自动化测试（node --test，25 例）、`scripts/`、截图与人工验收 | [docs/map/qa.md](docs/map/qa.md)；[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)；[tests/README.md](tests/README.md) | 已核对——安装/还原/NLS/补丁注入已覆盖 2026-12-07 |
 
 已核对（2026-12-03）：`src/cli/index.mjs` 已实现 doctor/extract/translate/diff/build/install/restore/verify；`resources/versions/1.141.2/` 已生成 en+zh-CN 资源；`dist/1.141.2/` 已产出补丁产物；补丁已安装到本机 Devin，zh-CN 语言项注入 `gu` 注册表。
 
@@ -26,4 +26,6 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 
 已核对（2026-12-03）：NLS 层翻译完成——11 个分片翻完 6,321 条唯一英文（合并 0 问题），`nls-apply` 已就地写入 clp 缓存 nls.messages.json：7,285→203 条残留（全部键名/产品名/缩写/枚举值/git 命令，合法保留）；备份在 `clp/.devin-zh-backup/`，`nls-restore --yes` 可还原，缓存重建后重跑 `nls-apply --yes` 即可（幂等）。分片产物 `work/out/nls/`、合并词典 `work/nls-translations.json`、报告 `work/nls-merge-report.json`。
 
-未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式、`tests/` 自动化测试未实现；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）；DOM 兜底渲染效果待用户确认。
+已核对（2026-12-07）：安装/还原链路加固——① 修复还原时备份丢失仍删除资源与清单的缺陷：现在备份丢失或 sha256 校验失败会中止还原并保留全部恢复材料；② 清单新增 `backupSha256` 完整性校验（旧版清单兼容）；③ 安装写入顺序改为失败安全（资源先复制、host chunk 原子写入、清单收尾）；④ 备份污染（内容为补丁版）时拒绝安装，防止原始文件永久丢失；⑤ 修复 `update` 命令读取 `pkg.needsPatch` 应为 `pkg.plan.needsPatch` 的 bug；⑥ 新增 `node --test` 自动化测试 25 例（安装/还原/NLS 安全校验/补丁注入），全部通过。
+
+未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；DOM 兜底运行时浏览器行为测试未覆盖；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）；DOM 兜底渲染效果待用户确认。

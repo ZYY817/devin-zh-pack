@@ -205,7 +205,11 @@ async function main() {
     case 'restore': {
       const t = detectDevin(opt('root'));
       const res = restorePack({ target: t, yes: has('yes') });
-      if (res.reason) { console.log(res.reason); return; }
+      if (res.reason) {
+        (res.fatal ? console.error : console.log)(res.reason);
+        if (res.fatal) process.exitCode = 1;
+        return;
+      }
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
       if (res.dryRun) console.log('\n确认无误后加 --yes 执行。');
       else console.log('\n已还原。');
@@ -250,7 +254,7 @@ async function main() {
       const outDir = path.join(DIST_DIR, t.version);
       const hostSource = fs.readFileSync(t.hostChunk, 'utf8');
       const pkg = bp({ versionDir: vd, hostSource, outDir, resourcesDir: RESOURCES_DIR });
-      console.log(`build → ${outDir}（补丁=${pkg.needsPatch}）`);
+      console.log(`build → ${outDir}（补丁=${pkg.plan.needsPatch}）`);
       const res = installPack({ target: t, distDir: outDir, yes: true });
       for (const a of res.actions) console.log(`  ${a}`);
       const nlsFile = nlsDictPath();

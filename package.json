@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "devin-zh-pack",
   "version": "0.0.0",
   "private": true,
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "devin-zh": "node src/cli/index.mjs",
-    "verify": "node src/cli/index.mjs verify"
+    "verify": "node src/cli/index.mjs verify",
+    "test": "node --test"
   }
 }

@@ -35,6 +35,27 @@ export function copyFileEnsured(from, to) {
   fs.copyFileSync(from, to);
 }
 
+// Write via a temp file + rename so a crash mid-write never leaves a
+// truncated target. Falls back to a direct write if rename is not possible
+// (e.g. cross-device or locking edge cases).
+export function writeFileAtomic(file, content) {
+  const tmp = path.join(
+    path.dirname(file),
+    `.tmp-${process.pid}-${Date.now()}-${path.basename(file)}`
+  );
+  try {
+    fs.writeFileSync(tmp, content, 'utf8');
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    try { if (exists(tmp)) fs.unlinkSync(tmp); } catch { /* ignore */ }
+    if (err.code === 'EPERM' || err.code === 'EEXIST' || err.code === 'EXDEV') {
+      fs.writeFileSync(file, content, 'utf8');
+      return;
+    }
+    throw err;
+  }
+}
+
 export function nowIso() {
   return new Date().toISOString();
 }
