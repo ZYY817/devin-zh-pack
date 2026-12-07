@@ -95,8 +95,16 @@ test('补丁注入幂等：已含标记时不再重复注入', () => {
   assert.equal(source, host);
 });
 
-test('补丁注入：找不到 gu=[ 时抛出错误', () => {
-  assert.throws(() => patchHostChunkSource('no registry here', 'x,'), /gu=\[/);
+test('补丁注入：找不到语言注册表时抛出错误', () => {
+  assert.throws(() => patchHostChunkSource('no registry here', 'x,'), /语言注册表/);
+});
+
+test('注册表锚点动态发现：任意 minified 变量名都能定位', () => {
+  // 真实 1.141.2 standalone chunk 的注册表变量是 $u 而不是 gu
+  const host = 'a;$u=[{code:`en`,label:`English`},{code:`ja`}];b';
+  const { patched, source } = patchHostChunkSource(host, '{code:`zh-CN`},');
+  assert.equal(patched, true);
+  assert.ok(source.includes('$u=[{code:`zh-CN`},{code:`en`'));
 });
 
 test('loader 名称发现：从 ja 懒加载模板提取 preloadFn/mapDeps', () => {

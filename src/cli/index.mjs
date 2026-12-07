@@ -185,7 +185,8 @@ async function main() {
       const t = detectDevin(opt('root'));
       const vd = versionDir(version);
       const outDir = path.join(DIST_DIR, version);
-      const { plan } = buildPackage({ versionDir: vd, hostSource: t.hostChunkSource, outDir });
+      const hostSource = originalHostSource(t);
+      const { plan } = buildPackage({ versionDir: vd, hostSource, outDir });
       console.log(`已构建 → ${outDir}`);
       console.log(`  需要补丁: ${plan.needsPatch}  preload=${plan.loaderNames.preloadFn} mapDeps=${plan.loaderNames.mapDeps}`);
       return;
@@ -252,7 +253,7 @@ async function main() {
       if (dry) return;
       const { buildPackage: bp } = await import('../build/index.mjs');
       const outDir = path.join(DIST_DIR, t.version);
-      const hostSource = fs.readFileSync(t.hostChunk, 'utf8');
+      const hostSource = originalHostSource(t);
       const pkg = bp({ versionDir: vd, hostSource, outDir, resourcesDir: RESOURCES_DIR });
       console.log(`build → ${outDir}（补丁=${pkg.plan.needsPatch}）`);
       const res = installPack({ target: t, distDir: outDir, yes: true });
@@ -340,6 +341,20 @@ async function main() {
       process.exitCode = 1;
     }
   }
+}
+
+// 构建必须基于原始 host chunk。若本机已打补丁，从安装备份中取原文；
+// 否则 patch-plan 的 originalSha256 会被污染成补丁内容的哈希。
+function originalHostSource(t) {
+  const source = t.hostChunkSource ?? (t.hostChunk ? fs.readFileSync(t.hostChunk, 'utf8') : null);
+  if (!source) throw new Error('未找到 host chunk');
+  if (!source.includes('devin-zh-translation.js')) return source;
+  const state = currentState(t.hostDir);
+  if (state && exists(state.backupFile)) {
+    console.log('  （host chunk 已是补丁版，构建改用备份中的原始文件）');
+    return fs.readFileSync(state.backupFile, 'utf8');
+  }
+  throw new Error('host chunk 已是补丁版但找不到原始备份，无法构建。请先还原。');
 }
 
 // Rebuild a nested object shaped like `en`, replacing leaf strings by flat key.

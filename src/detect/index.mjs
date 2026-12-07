@@ -8,7 +8,19 @@ export function candidateDevinRoots() {
   const local = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Devin') : null;
   const programFiles = process.env['ProgramFiles'] ? path.join(process.env['ProgramFiles'], 'Devin') : null;
   const programFilesX86 = process.env['ProgramFiles(x86)'] ? path.join(process.env['ProgramFiles(x86)'], 'Devin') : null;
-  return ['D:/Devin', local, programFiles, programFilesX86].filter(Boolean);
+  const roots = [local, programFiles, programFilesX86];
+  // Devin 常被手工装到非系统盘根目录（如 D:\Devin、F:\Devin）。
+  // 逐盘符探测固定路径，成本只有一次 exists 检查。
+  if (process.platform === 'win32') {
+    for (let c = 67; c <= 90; c++) { // C..Z
+      const letter = String.fromCharCode(c);
+      const candidate = `${letter}:/Devin`;
+      if (exists(path.join(candidate, 'resources', 'app', 'package.json'))) roots.push(candidate);
+    }
+  }
+  // 最后手段：正在运行的 Devin 进程路径（本工具常在被补丁的 Devin 里运行）。
+  if (!roots.length && process.env.DEVIN_ROOT) roots.push(process.env.DEVIN_ROOT);
+  return [...new Set(roots.filter(Boolean))];
 }
 
 export function resolveHostDir(devinRoot) {

@@ -28,4 +28,6 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 
 已核对（2026-12-07）：安装/还原链路加固——① 修复还原时备份丢失仍删除资源与清单的缺陷：现在备份丢失或 sha256 校验失败会中止还原并保留全部恢复材料；② 清单新增 `backupSha256` 完整性校验（旧版清单兼容）；③ 安装写入顺序改为失败安全（资源先复制、host chunk 原子写入、清单收尾）；④ 备份污染（内容为补丁版）时拒绝安装，防止原始文件永久丢失；⑤ 修复 `update` 命令读取 `pkg.needsPatch` 应为 `pkg.plan.needsPatch` 的 bug；⑥ 新增 `node --test` 自动化测试 25 例（安装/还原/NLS 安全校验/补丁注入），全部通过。
 
-未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；DOM 兜底运行时浏览器行为测试未覆盖；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）；DOM 兜底渲染效果待用户确认。
+已核对（2026-12-07，第二轮）：跨版本适应性修复——① **注册表锚点动态化**：`patchHostChunkSource` 原硬编码 `gu=[`，但 1.141.2 standalone chunk 的注册表变量实为 `$u`（minified 名随构建变化），改为 `discoverRegistryAnchor` 动态匹配 `<var>=[{code:`；② **detect 盘符扫描**：原候选路径写死 `D:/Devin`，本机实际装在 `F:/Devin` 导致 doctor 找不到，改为 C–Z 盘符探测固定路径；③ **build 时使用原始 host**：已打补丁机器上重建会用补丁内容算出错误的 originalSha256，改为自动从备份取原文；④ **DOM 兜底 replaceInRaw**：原文空白不规则时替换静默失败、译文含 `$` 时需转义的两个问题，改为 index/slice 插入 + 空白容忍正则回退，移除 safeRep；⑤ 真机端到端验证：build → install → restore（字节级一致）→ install，host/backup/plan 三方 sha256 全部吻合；测试 33 例全绿。
+
+未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）。

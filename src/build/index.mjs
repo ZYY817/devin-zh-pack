@@ -26,15 +26,22 @@ export function buildZhRegistryEntry({ preloadFn, mapDeps }) {
   return `{code:\`${ZH_LOCALE}\`,label:\`简体中文\`,translation:${loader(ZH_TRANSLATION_FILE)},review:${loader(ZH_REVIEW_FILE)}},`;
 }
 
-// Insert `{code:zh-CN, ...},` right after `gu=[` in the language registry.
+// Discover the minified variable name of the language registry array
+// (`<var>=[{code:...`). The name changes between Devin builds (gu, $u, …),
+// so it must never be hardcoded.
+export function discoverRegistryAnchor(hostSource) {
+  const m = hostSource.match(/([A-Za-z_$][\w$]*)=\[\{code:/);
+  if (!m) throw new Error('在 host chunk 中找不到语言注册表（动态锚点 <var>=[{code:）');
+  return { varName: m[1], insertAt: m.index + m[1].length + 2 };
+}
+
+// Insert `{code:zh-CN, ...},` at the head of the language registry array.
 export function patchHostChunkSource(hostSource, entry) {
   if (hostSource.includes(PATCH_MARKER)) {
     return { patched: false, source: hostSource };
   }
-  const idx = hostSource.indexOf('gu=[');
-  if (idx < 0) throw new Error('在 host chunk 中找不到语言注册表 gu=[');
-  const at = idx + 'gu=['.length;
-  const source = hostSource.slice(0, at) + entry + hostSource.slice(at);
+  const { insertAt } = discoverRegistryAnchor(hostSource);
+  const source = hostSource.slice(0, insertAt) + entry + hostSource.slice(insertAt);
   return { patched: true, source };
 }
 
