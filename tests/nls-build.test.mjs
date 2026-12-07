@@ -107,6 +107,11 @@ test('注册表锚点动态发现：任意 minified 变量名都能定位', () =
   assert.ok(source.includes('$u=[{code:`zh-CN`},{code:`en`'));
 });
 
+test('补丁注入：官方已含 zh-CN 时拒绝重复注册', () => {
+  const host = 'a;$u=[{code:`zh-CN`},{code:`en`}];b';
+  assert.throws(() => patchHostChunkSource(host, '{code:`zh-CN`},'), /官方支持中文/);
+});
+
 test('loader 名称发现：从 ja 懒加载模板提取 preloadFn/mapDeps', () => {
   const host = 'translation:()=>fu(()=>import(`./chunk-ja-aaa.js`).then(e=>e.default),__vite__mapDeps([0,1]),import.meta.url)';
   const names = discoverLoaderNames(host);

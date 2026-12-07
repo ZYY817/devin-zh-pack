@@ -40,6 +40,10 @@ export function patchHostChunkSource(hostSource, entry) {
   if (hostSource.includes(PATCH_MARKER)) {
     return { patched: false, source: hostSource };
   }
+  // Devin 官方若哪天原生提供 zh-CN，不得重复注册。
+  if (hostSource.includes('code:`zh-CN`')) {
+    throw new Error('host chunk 已包含 zh-CN 注册项（Devin 可能已官方支持中文）——无需补丁，请直接还原并使用官方语言');
+  }
   const { insertAt } = discoverRegistryAnchor(hostSource);
   const source = hostSource.slice(0, insertAt) + entry + hostSource.slice(insertAt);
   return { patched: true, source };

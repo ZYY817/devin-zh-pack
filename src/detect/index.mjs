@@ -37,7 +37,8 @@ export function detectDevin(rootOverride = null) {
     if (!exists(pkgFile) || !exists(indexFile)) continue;
     const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
     const assetsDir = path.join(hostDir, 'assets');
-    const hostChunk = findHostChunk(assetsDir);
+    const hostChunks = findHostChunks(assetsDir);
+    const hostChunk = hostChunks[0] ?? null;
     return {
       devinRoot: root,
       appDir,
@@ -46,21 +47,30 @@ export function detectDevin(rootOverride = null) {
       indexFile,
       assetsDir,
       hostChunk,
+      hostChunks,
       hostChunkSource: hostChunk ? fs.readFileSync(hostChunk, 'utf8') : null,
     };
   }
   throw new Error(`未找到 Devin 安装目录。已尝试: ${roots.join(', ')}`);
 }
 
-export function findHostChunk(assetsDir) {
-  const preferred = walkFiles(assetsDir, (f) => /chunk-entry-host-editor-mode-menu-.*\.js$/i.test(path.basename(f)));
+// Find ALL chunks that carry the language registry. Most builds have exactly
+// one, but some distributions may split modes across chunks — patching only
+// the first would leave the other mode in English.
+export function findHostChunks(assetsDir) {
+  const preferred = walkFiles(assetsDir, (f) => /chunk-entry-host-.*\.js$/i.test(path.basename(f)));
   const candidates = preferred.length ? preferred : walkFiles(assetsDir, (f) => f.endsWith('.js'));
+  const found = [];
   for (const file of candidates) {
     let text;
     try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
-    if (text.includes('devin-language') && /code:[`"']ja[`"']/.test(text)) return file;
+    if (text.includes('devin-language') && /=\[\{code:/.test(text) && /code:[`"']ja[`"']/.test(text)) found.push(file);
   }
-  return null;
+  return found;
+}
+
+export function findHostChunk(assetsDir) {
+  return findHostChunks(assetsDir)[0] ?? null;
 }
 
 // Resolve minified export aliases: the host chunk ends with an `export { x as a, ... }` statement.

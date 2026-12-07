@@ -94,8 +94,8 @@ async function main() {
       console.log(`Devin 版本: ${t.version}`);
       console.log(`安装目录: ${t.devinRoot}`);
       console.log(`host chunk: ${t.hostChunk ?? '未找到'}`);
-      if (t.exportsInfo) {
-        console.log(`导出别名: initLocales=${t.exportsInfo.initLocales} i18n=${t.exportsInfo.i18n} langs=${t.exportsInfo.languageList} persist=${t.exportsInfo.persistLocale}`);
+      if ((t.hostChunks || []).length > 1) {
+        console.log(`⚠ 检测到 ${t.hostChunks.length} 个含语言注册表的 chunk——当前仅补丁第一个，其他模式窗口可能仍为英文`);
       }
       const state = currentState(t.hostDir);
       console.log(`中文包状态: ${state ? `已安装 (${state.locale} @ ${state.installedAt})` : '未安装'}`);
@@ -194,7 +194,15 @@ async function main() {
     case 'install': {
       const version = resolveVersion();
       const t = detectDevin(opt('root'));
+      if (version !== t.version) {
+        console.error(`版本不匹配：目标 Devin 是 ${t.version}，但请求安装 ${version} 的包。`);
+        process.exit(1);
+      }
       const distDir = path.join(DIST_DIR, version);
+      if (!exists(path.join(distDir, 'patch-plan.json'))) {
+        console.error(`缺少构建产物 ${distDir}——请先运行: node src/cli/index.mjs build`);
+        process.exit(1);
+      }
       const res = installPack({ target: t, distDir, yes: has('yes') });
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
       if (res.dryRun) console.log('\n确认无误后加 --yes 执行。');

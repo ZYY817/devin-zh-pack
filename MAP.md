@@ -32,4 +32,6 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 
 已核对（2026-12-07，第三轮）：**修复重启后中文失效的根因**——逆向确认 Devin webview 的 localStorage 不落盘（Local Storage/Partitions leveldb 中不存在 devin-language 键），手动 `localStorage.setItem` 方案在重启后必然失效。启动链路为 `mV()→TB()→AB??SB()`，`SB()` 无设置时回退 `en`。新增 `patchDefaultLocale` 第二层补丁：把 locale getter 的回退默认值动态补丁为 zh-CN（key 变量名动态发现 + 唯一性/归属校验，显式 localStorage 设置仍优先）。CLI/README 中过时的手动设置步骤已移除。测试 37 例全绿；真机 rebuild+install 验证 `defaultLocalePatched: true`。
 
+已核对（2026-12-07，第四轮收尾）：① NLS 缓存重建导致菜单英文回升（295–788 条/缓存），已重跑 `nls-apply` 全覆盖并在 README 说明重打方法；② `findHostChunks` 多 chunk 检测——若未来构建拆分多个含注册表的 chunk，doctor 会警告而非静默漏补丁；③ install 增加版本不匹配与构建产物缺失的友好报错；④ 官方 zh-CN 前瞻守卫——若 Devin 未来原生支持中文，补丁拒绝重复注册；⑤ doctor 移除硬编码导出别名（minified 名不稳定，避免误导）。测试 38 例全绿。用户真机确认：重启后界面中文正常。
+
 未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）。
