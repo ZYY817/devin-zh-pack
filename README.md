@@ -93,10 +93,8 @@ Devin 内部使用 [i18next](https://www.i18next.com/) 做国际化，只是没�
 
 **安装成功了，但界面还是英文？**
 1. 确认 Devin 已**完全退出**（托盘图标也要退出）后再打开；
-2. 如果仍是英文，在 Devin 中打开开发者工具（DevTools）的 Console，执行：
-   ```js
-   localStorage.setItem('devin-language', 'zh-CN'); location.reload();
-   ```
+2. 中文已内嵌为默认语言，正常无需任何手动设置。如果个别窗口仍显示英文，完全重启即可；
+3. 想临时切回英文：DevTools Console 执行 `localStorage.setItem('devin-language', 'en')` 后重启（显式设置优先于默认中文）。
 
 **还有零星英文没翻译？**
 - 服务端下发的部分长文案是逐批收集补充的，偶尔会有漏网之鱼，欢迎[反馈](#反馈漏翻)；

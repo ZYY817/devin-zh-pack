@@ -30,4 +30,6 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 
 已核对（2026-12-07，第二轮）：跨版本适应性修复——① **注册表锚点动态化**：`patchHostChunkSource` 原硬编码 `gu=[`，但 1.141.2 standalone chunk 的注册表变量实为 `$u`（minified 名随构建变化），改为 `discoverRegistryAnchor` 动态匹配 `<var>=[{code:`；② **detect 盘符扫描**：原候选路径写死 `D:/Devin`，本机实际装在 `F:/Devin` 导致 doctor 找不到，改为 C–Z 盘符探测固定路径；③ **build 时使用原始 host**：已打补丁机器上重建会用补丁内容算出错误的 originalSha256，改为自动从备份取原文；④ **DOM 兜底 replaceInRaw**：原文空白不规则时替换静默失败、译文含 `$` 时需转义的两个问题，改为 index/slice 插入 + 空白容忍正则回退，移除 safeRep；⑤ 真机端到端验证：build → install → restore（字节级一致）→ install，host/backup/plan 三方 sha256 全部吻合；测试 33 例全绿。
 
+已核对（2026-12-07，第三轮）：**修复重启后中文失效的根因**——逆向确认 Devin webview 的 localStorage 不落盘（Local Storage/Partitions leveldb 中不存在 devin-language 键），手动 `localStorage.setItem` 方案在重启后必然失效。启动链路为 `mV()→TB()→AB??SB()`，`SB()` 无设置时回退 `en`。新增 `patchDefaultLocale` 第二层补丁：把 locale getter 的回退默认值动态补丁为 zh-CN（key 变量名动态发现 + 唯一性/归属校验，显式 localStorage 设置仍优先）。CLI/README 中过时的手动设置步骤已移除。测试 37 例全绿；真机 rebuild+install 验证 `defaultLocalePatched: true`。
+
 未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）。

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { applyNlsTranslations, scanNlsFile } from '../src/nls/index.mjs';
-import { patchHostChunkSource, buildZhRegistryEntry, discoverLoaderNames } from '../src/build/index.mjs';
+import { patchHostChunkSource, buildZhRegistryEntry, discoverLoaderNames, patchDefaultLocale } from '../src/build/index.mjs';
 
 function tmpFile(content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devin-zh-nls-'));
@@ -81,7 +81,7 @@ test('NLS scan：统计英文条目', () => {
 
 // ---------- build / host chunk 补丁 ----------
 
-test('补丁注入：条目插入到 gu=[ 之后', () => {
+test('补丁注入：条目插入到注册表数组头部', () => {
   const host = 'xx;gu=[{code:`ja`}];yy';
   const { patched, source } = patchHostChunkSource(host, '{code:`zh-CN`},');
   assert.equal(patched, true);
@@ -124,4 +124,34 @@ test('注册表条目使用发现的 loader 名', () => {
   assert.match(entry, /devin-zh-translation\.js/);
   assert.match(entry, /devin-zh-review\.js/);
   assert.match(entry, /fu\(\(\)=>import/);
+});
+
+// ---------- 默认语言补丁 ----------
+
+test('默认语言补丁：fallback 从 en 改为 zh-CN', () => {
+  const host = 'function SB(){try{return localStorage.getItem(kB)||`en`}catch{return`en`}};MB=()=>{kB=`devin-language`}';
+  const { patched, source } = patchDefaultLocale(host);
+  assert.equal(patched, true);
+  assert.ok(source.includes('localStorage.getItem(kB)||`zh-CN`'));
+  assert.ok(!source.includes('||`en`'));
+});
+
+test('默认语言补丁：key 变量不匹配时拒绝（防止误补丁其他 getItem）', () => {
+  const host = 'localStorage.getItem(xY)||`en`'; // xY 不是 devin-language 常量
+  const { patched, reason } = patchDefaultLocale(host);
+  assert.equal(patched, false);
+  assert.equal(reason, 'key-var-mismatch');
+});
+
+test('默认语言补丁：模式不存在时安全跳过', () => {
+  const { patched, reason } = patchDefaultLocale('nothing here');
+  assert.equal(patched, false);
+  assert.equal(reason, 'fallback-pattern-not-found');
+});
+
+test('默认语言补丁：模式不唯一时拒绝（防止误伤）', () => {
+  const host = 'kB=`devin-language`;localStorage.getItem(kB)||`en`;xx;localStorage.getItem(kB)||`en`';
+  const { patched, reason } = patchDefaultLocale(host);
+  assert.equal(patched, false);
+  assert.equal(reason, 'fallback-pattern-not-unique');
 });

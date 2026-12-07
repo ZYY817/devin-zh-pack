@@ -79,8 +79,7 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
   node src/cli/index.mjs translate --provider openai --model deepseek-chat --limit 200
   node src/cli/index.mjs build
   node src/cli/index.mjs install --yes
-  # 然后在 Devin DevTools 里执行:
-  #   localStorage.setItem('devin-language','zh-CN'); location.reload();
+  # 安装后完全重启 Devin 即为中文界面
 `;
 
 async function main() {
@@ -105,7 +104,7 @@ async function main() {
       for (const f of ['en.translation.json', 'zh-CN.translation.json', 'en.review.json', 'zh-CN.review.json']) {
         console.log(`  ${f}: ${exists(path.join(vd, f)) ? '✓' : '✗'}`);
       }
-      console.log(`\n语言切换方法: DevTools Console 执行 localStorage.setItem('devin-language','${ZH_LOCALE}'); location.reload();`);
+      console.log(`\n语言说明: 中文已设为默认，重启即生效。如需切回英文: localStorage.setItem('devin-language','en')`);
       return;
     }
 
@@ -198,8 +197,8 @@ async function main() {
       const distDir = path.join(DIST_DIR, version);
       const res = installPack({ target: t, distDir, yes: has('yes') });
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
-      if (res.dryRun) console.log('\n确认无误后加 --yes 执行。安装后请在 DevTools 执行 localStorage.setItem(\'devin-language\',\'zh-CN\'); location.reload();');
-      else console.log('\n安装完成。重启 Devin 或执行 localStorage.setItem(\'devin-language\',\'zh-CN\'); location.reload();');
+      if (res.dryRun) console.log('\n确认无误后加 --yes 执行。');
+      else console.log('\n安装完成。完全重启 Devin 后界面即为中文（默认语言已内嵌，无需手动设置）。');
       return;
     }
 

@@ -45,6 +45,29 @@ export function patchHostChunkSource(hostSource, entry) {
   return { patched: true, source };
 }
 
+// The webview's localStorage is ephemeral in practice: a manually-set
+// devin-language does not survive a Devin restart, so the UI silently
+// falls back to English. Patch the locale getter's fallback default to
+// zh-CN. Users can still override with any locale via localStorage —
+// an explicitly stored value always wins over the fallback.
+// The minified local var holding the storage key is discovered dynamically.
+export function patchDefaultLocale(source) {
+  const m = source.match(/localStorage\.getItem\(([A-Za-z_$][\w$]*)\)\|\|`en`/);
+  if (!m) return { patched: false, source, reason: 'fallback-pattern-not-found' };
+  const v = m[1];
+  if (!source.includes(`${v}=\`devin-language\``)) {
+    return { patched: false, source, reason: 'key-var-mismatch' };
+  }
+  const needle = `localStorage.getItem(${v})||\`en\``;
+  if (source.indexOf(needle) !== source.lastIndexOf(needle)) {
+    return { patched: false, source, reason: 'fallback-pattern-not-unique' };
+  }
+  return {
+    patched: true,
+    source: source.replace(needle, `localStorage.getItem(${v})||\`zh-CN\``),
+  };
+}
+
 export function emitResourceChunk(resources) {
   return `export default ${JSON.stringify(resources)};\n`;
 }
@@ -69,7 +92,11 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   const review = readJson(reviewFile);
   const names = discoverLoaderNames(hostSource);
   const entry = buildZhRegistryEntry(names);
-  const { patched, source: patchedSource } = patchHostChunkSource(hostSource, entry);
+  const { patched, source: entryPatched } = patchHostChunkSource(hostSource, entry);
+  // Second patch layer: zh-CN becomes the fallback default locale so the UI
+  // survives restarts without manual localStorage setup.
+  const localePatch = patchDefaultLocale(entryPatched);
+  const patchedSource = localePatch.source;
 
   const domDictFile = path.join(resourcesDir, 'dom-fallback.json');
   const runtimeFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'runtime', 'dom-fallback.js');
@@ -119,10 +146,14 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   fs.writeFileSync(path.join(outDir, ZH_REVIEW_FILE), emitTranslationChunk(review, domDict, runtimeSource), 'utf8');
   fs.writeFileSync(path.join(outDir, 'host-chunk.patched.js'), patchedSource, 'utf8');
 
+  if (!localePatch.patched) {
+    console.warn(`  警告：默认语言补丁未应用（${localePatch.reason}）——重启后界面可能回退英文`);
+  }
   const plan = {
     generatedAt: new Date().toISOString(),
     locale: ZH_LOCALE,
     needsPatch: patched,
+    defaultLocalePatched: localePatch.patched,
     loaderNames: names,
     files: [ZH_TRANSLATION_FILE, ZH_REVIEW_FILE],
     patchedChunkFile: 'host-chunk.patched.js',
