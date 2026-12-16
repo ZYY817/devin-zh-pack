@@ -2,17 +2,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { inspectTarget, detectDevin } from '../detect/index.mjs';
-import { extractToDir } from '../extract/index.mjs';
+import { extractToDir, extractEnglish } from '../extract/index.mjs';
 import { translateResources, loadOverrides, loadGlossary } from '../translate/index.mjs';
-import { buildPackage, ZH_LOCALE } from '../build/index.mjs';
+import { buildPackage, ZH_LOCALE, PATCH_MARKER } from '../build/index.mjs';
 import { installPack, restorePack, currentState } from '../install/index.mjs';
 import { validateResources } from '../verify/index.mjs';
 import { diffResources } from '../diff/index.mjs';
 import { findNlsCaches, scanNlsFile, applyNlsTranslations } from '../nls/index.mjs';
-import { exists, readJson } from '../lib/fs.mjs';
-import { flattenResources } from '../resources/index.mjs';
+import { exists, readJson, writeJson } from '../lib/fs.mjs';
+import { flattenResources, mapResourceStrings } from '../resources/index.mjs';
+import { extractPlaceholders } from '../translate/protect.mjs';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RESOURCES_DIR = path.join(PROJECT_ROOT, 'resources');
@@ -32,6 +34,20 @@ const has = (name) => args.includes(`--${name}`);
 
 function versionDir(version) {
   return path.join(VERSIONS_DIR, version);
+}
+
+// Build against the pristine host chunk even when the currently installed
+// chunk is already patched. Otherwise patch-plan.originalSha256 would describe
+// the patched file and reinstalling after a rollback would incorrectly fail.
+function hostSourceForBuild(target) {
+  const current = fs.readFileSync(target.hostChunk, 'utf8');
+  if (!current.includes(PATCH_MARKER)) return current;
+  const state = currentState(target.hostDir);
+  if (state?.backupFile && exists(state.backupFile)) {
+    const backup = fs.readFileSync(state.backupFile, 'utf8');
+    if (!backup.includes(PATCH_MARKER)) return backup;
+  }
+  return current;
 }
 
 // NLS 词典：发布版放 resources/；开发期 work/ 里的新产物优先。
@@ -55,7 +71,7 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
   doctor                          检测 Devin 安装、host chunk、中文包安装状态
   extract [--root DIR]            提取英文 i18next 资源到 resources/versions/<ver>/
   translate [选项]                生成 zh-CN 资源
-      --provider NAME             echo|google-free|libretranslate|openai（默认 echo）
+      --provider NAME             echo|auto|google-free|mymemory|libretranslate|openai（翻译默认 echo；同步/修复默认 auto）
       --endpoint URL              libretranslate/openai base url
       --api-key KEY               provider key（openai 也读 OPENAI_API_KEY）
       --model NAME                openai 模型名
@@ -63,13 +79,16 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
       --batch N                   每批条数（默认 25）
       --delay-ms N                批次间隔（默认 400）
   diff --from V1 --to V2          对比两个版本的英文资源差异
+  sync [选项]                    重新提取当前英文资源：保留原文未变的旧译文，只翻译新增/变化条目
   build [--version V]             构建 zh-CN chunk + 补丁产物到 dist/<ver>/
   install [--version V] [--yes]   安装中文包（默认 dry-run，--yes 才真正写入）
   restore [--version V] [--yes]   还原补丁（默认 dry-run）
   verify [--version V]            校验中文资源完整性（key/占位符/标签/覆盖率）
-  update [--yes]                  升级后一键重放：检测 → 重建 → 安装 webapp 补丁 + NLS 补丁
+  repair-untranslated [选项]      重新机翻仍为英文的条目，修复历史翻译记忆污染
+  update [--yes] [--skip-sync]    升级后一键适配：同步翻译 → 重建 → 安装 webapp 补丁 + NLS 补丁
   collect-missing --file JSON     将 missing 收集结果（英文数组）并入 dom-fallback 词典待翻译
   nls-scan                        扫描 VS Code NLS 缓存中仍为英文的条目数
+  nls-sync [选项]                 用 provider 补最新 NLS 缓存缺失的英文条目词典
   nls-apply [--file JSON] [--yes] 将译文词典（en->zh 对象）应用到 NLS 缓存（默认 dry-run）
   nls-restore [--yes]             还原 NLS 缓存备份
 
@@ -79,7 +98,7 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
   node src/cli/index.mjs translate --provider openai --model deepseek-chat --limit 200
   node src/cli/index.mjs build
   node src/cli/index.mjs install --yes
-  # 然后在 Devin DevTools 里执行:
+  # 然后完整重启 Devin；若曾手动选过英文，在 DevTools 里执行:
   #   localStorage.setItem('devin-language','zh-CN'); location.reload();
 `;
 
@@ -96,7 +115,7 @@ async function main() {
       console.log(`安装目录: ${t.devinRoot}`);
       console.log(`host chunk: ${t.hostChunk ?? '未找到'}`);
       if (t.exportsInfo) {
-        console.log(`导出别名: initLocales=${t.exportsInfo.initLocales} i18n=${t.exportsInfo.i18n} langs=${t.exportsInfo.languageList} persist=${t.exportsInfo.persistLocale}`);
+        console.log(`导出别名: initLocales=${t.exportsInfo.initLocales} langs=${t.exportsInfo.languageList} getLocale=${t.exportsInfo.getLocale} persist=${t.exportsInfo.persistLocale}`);
       }
       const state = currentState(t.hostDir);
       console.log(`中文包状态: ${state ? `已安装 (${state.locale} @ ${state.installedAt})` : '未安装'}`);
@@ -105,7 +124,8 @@ async function main() {
       for (const f of ['en.translation.json', 'zh-CN.translation.json', 'en.review.json', 'zh-CN.review.json']) {
         console.log(`  ${f}: ${exists(path.join(vd, f)) ? '✓' : '✗'}`);
       }
-      console.log(`\n语言切换方法: DevTools Console 执行 localStorage.setItem('devin-language','${ZH_LOCALE}'); location.reload();`);
+      console.log(`
+语言切换方法: 完整重启 Devin 后默认启用 ${ZH_LOCALE}；若曾手动选过英文，请在 DevTools Console 执行 localStorage.setItem('devin-language','${ZH_LOCALE}'); location.reload();`);
       return;
     }
 
@@ -159,9 +179,84 @@ async function main() {
         }
         const merged = rebuild(en, mergedFlat);
         fs.writeFileSync(zhFile, `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
-        console.log(`\n  完成 → ${zhFile}`);
+        console.log(`\n  完成 → ${zhFile}（保留旧版兼容 key ${legacyOnlyCount} 条）`);
         console.log(`  统计: override=${stats.override} dictionary=${stats.dictionary} memory=${stats.memory} provider=${stats.provider} untranslated=${stats.untranslated}`);
       }
+      return;
+    }
+
+    case 'sync': {
+      const provider = opt('provider', 'auto');
+      const providerOpts = {
+        endpoint: opt('endpoint'),
+        apiKey: opt('api-key'),
+        model: opt('model'),
+        baseUrl: opt('base-url'),
+      };
+      const { target, translation: currentTranslation, review: currentReview } = extractEnglish(opt('root'));
+      const vd = versionDir(target.version);
+      console.log(`同步 Devin ${target.version} 资源 → ${vd}`);
+      const sources = { translation: currentTranslation, review: currentReview };
+      for (const ns of ['translation', 'review']) {
+        const en = sources[ns];
+        const enFlat = flattenResources(en);
+        const enFile = path.join(vd, `en.${ns}.json`);
+        const zhFile = path.join(vd, `zh-CN.${ns}.json`);
+        const oldZhTree = exists(zhFile) ? readJson(zhFile) : {};
+        const oldEn = exists(enFile) ? flattenResources(readJson(enFile)) : {};
+        const oldZh = flattenResources(oldZhTree);
+        const reusable = {};
+        const gaps = {};
+        for (const [key, value] of Object.entries(enFlat)) {
+          if (typeof value !== 'string') continue;
+          const previousZh = oldZh[key];
+          const prose = value
+            .replace(/\{\{[^{}]+\}\}/g, ' ')
+            .replace(/<\/?[A-Za-z][^>]*>/g, ' ')
+            .replace(/https?:\/\/\S+/g, ' ');
+          const englishPassthrough = previousZh === value && /[A-Za-z]{2,}/.test(prose);
+          if (oldEn[key] === value && typeof previousZh === 'string' && !previousZh.includes('⟦') && !englishPassthrough) {
+            reusable[key] = previousZh;
+          } else {
+            gaps[key] = value;
+          }
+        }
+        console.log(`[${ns}] 共 ${Object.keys(enFlat).length} 条；复用 ${Object.keys(reusable).length} 条，待翻译 ${Object.keys(gaps).length} 条`);
+        const { translated, stats } = await translateResources(gaps, {
+          namespace: ns,
+          providerName: provider,
+          providerOpts,
+          resourcesDir: RESOURCES_DIR,
+          batchSize: Number(opt('batch', 25)),
+          delayMs: Number(opt('delay-ms', 400)),
+          onProgress: ({ done, pending }) => process.stdout.write(`\r  provider 进度 ${done}/${pending}   `),
+        });
+        const translatedFlat = flattenResources(translated);
+        const mergedFlat = {};
+        for (const [key, value] of Object.entries(enFlat)) {
+          if (typeof value !== 'string') { mergedFlat[key] = value; continue; }
+          mergedFlat[key] = reusable[key] || translatedFlat[key] || value;
+        }
+        const overrides = loadOverrides(RESOURCES_DIR, ns);
+        for (const [key, value] of Object.entries(overrides)) {
+          if (key in mergedFlat) mergedFlat[key] = value;
+        }
+        writeJson(enFile, en);
+        const currentZh = rebuild(en, mergedFlat);
+        const legacyOnlyCount = Object.keys(oldZh).filter((key) => !(key in enFlat) && typeof oldZh[key] === 'string').length;
+        const compatibleZh = mergeMissingBranches(currentZh, oldZhTree);
+        writeJson(zhFile, compatibleZh);
+        console.log(`\n  完成 → ${zhFile}（保留旧版兼容 key ${legacyOnlyCount} 条）`);
+        console.log(`  统计: override=${stats.override} dictionary=${stats.dictionary} memory=${stats.memory} provider=${stats.provider} untranslated=${stats.untranslated}`);
+      }
+      writeJson(path.join(vd, 'manifest.json'), {
+        devinVersion: target.version,
+        devinRoot: target.devinRoot,
+        hostChunk: target.hostChunk ? path.basename(target.hostChunk) : null,
+        extractedAt: new Date().toISOString(),
+        translationStringCount: Object.keys(flattenResources(currentTranslation)).length,
+        reviewStringCount: Object.keys(flattenResources(currentReview)).length,
+      });
       return;
     }
 
@@ -185,7 +280,7 @@ async function main() {
       const t = detectDevin(opt('root'));
       const vd = versionDir(version);
       const outDir = path.join(DIST_DIR, version);
-      const { plan } = buildPackage({ versionDir: vd, hostSource: t.hostChunkSource, outDir });
+      const { plan } = buildPackage({ versionDir: vd, hostSource: hostSourceForBuild(t), outDir });
       console.log(`已构建 → ${outDir}`);
       console.log(`  需要补丁: ${plan.needsPatch}  preload=${plan.loaderNames.preloadFn} mapDeps=${plan.loaderNames.mapDeps}`);
       return;
@@ -197,8 +292,8 @@ async function main() {
       const distDir = path.join(DIST_DIR, version);
       const res = installPack({ target: t, distDir, yes: has('yes') });
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
-      if (res.dryRun) console.log('\n确认无误后加 --yes 执行。安装后请在 DevTools 执行 localStorage.setItem(\'devin-language\',\'zh-CN\'); location.reload();');
-      else console.log('\n安装完成。重启 Devin 或执行 localStorage.setItem(\'devin-language\',\'zh-CN\'); location.reload();');
+      if (res.dryRun) console.log(`\n确认无误后加 --yes 执行。安装后请完整重启 Devin；若曾手动选过英文，请在 DevTools 执行 localStorage.setItem('devin-language','zh-CN'); location.reload();`);
+      else console.log(`\n安装完成。请完整重启 Devin；若曾手动选过英文，再执行 localStorage.setItem('devin-language','zh-CN'); location.reload();`);
       return;
     }
 
@@ -209,6 +304,68 @@ async function main() {
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
       if (res.dryRun) console.log('\n确认无误后加 --yes 执行。');
       else console.log('\n已还原。');
+      return;
+    }
+
+    case 'repair-untranslated': {
+      const version = resolveVersion();
+      const vd = versionDir(version);
+      const provider = opt('provider', 'auto');
+      const providerOpts = {
+        endpoint: opt('endpoint'),
+        apiKey: opt('api-key'),
+        model: opt('model'),
+        baseUrl: opt('base-url'),
+      };
+      const memoryFile = path.join(RESOURCES_DIR, 'translation-memory.json');
+      const tags = (text) => (text.match(/<\/?[A-Za-z][^>]*>/g) || []).map((tag) => tag.replace(/\s+\S+=("[^"]*"|'[^']*'|\S+)/g, '')).sort().join('|');
+      for (const ns of ['translation', 'review']) {
+        const enFile = path.join(vd, `en.${ns}.json`);
+        const zhFile = path.join(vd, `zh-CN.${ns}.json`);
+        if (!exists(enFile) || !exists(zhFile)) continue;
+        const enFlat = flattenResources(readJson(enFile));
+        const zh = readJson(zhFile);
+        const zhFlat = flattenResources(zh);
+        const memoryDoc = exists(memoryFile) ? readJson(memoryFile) : { version: 1, locale: 'zh-CN', entries: {} };
+        memoryDoc.entries = memoryDoc.entries || {};
+        const candidates = Object.keys(enFlat).filter((key) => {
+          const source = enFlat[key];
+          return typeof source === 'string' && zhFlat[key] === source && /[A-Za-z]{2,}/.test(source);
+        });
+        if (!candidates.length) { console.log(`[${ns}] 没有仍为英文的条目`); continue; }
+        for (const key of candidates) {
+          const source = enFlat[key];
+          if (memoryDoc.entries[source] === source) delete memoryDoc.entries[source];
+        }
+        writeJson(memoryFile, memoryDoc);
+        const input = Object.fromEntries(candidates.map((key) => [key, enFlat[key]]));
+        console.log(`[${ns}] 重翻仍为英文的 ${candidates.length} 条`);
+        const { translated, stats } = await translateResources(input, {
+          namespace: ns,
+          providerName: provider,
+          providerOpts,
+          resourcesDir: RESOURCES_DIR,
+          batchSize: Number(opt('batch', 20)),
+          delayMs: Number(opt('delay-ms', 150)),
+          onProgress: ({ done, pending }) => process.stdout.write(`\r  provider 进度 ${done}/${pending}   `),
+        });
+        const outFlat = flattenResources(translated);
+        const updates = {};
+        let rejected = 0;
+        let unchanged = 0;
+        for (const key of candidates) {
+          const source = enFlat[key];
+          const target = outFlat[key];
+          if (!target || target === source || target.includes('⟦')) { unchanged++; continue; }
+          if (extractPlaceholders(source).sort().join('|') !== extractPlaceholders(target).sort().join('|')) { rejected++; continue; }
+          if (tags(source) !== tags(target)) { rejected++; continue; }
+          updates[key] = target;
+        }
+        const repaired = mapResourceStrings(zh, (value, key) => updates[key] ?? value);
+        writeJson(zhFile, repaired);
+        console.log(`\n  修复 ${Object.keys(updates).length} 条；保持英文 ${unchanged} 条；不安全拒绝 ${rejected} 条`);
+        console.log(`  统计: override=${stats.override} dictionary=${stats.dictionary} memory=${stats.memory} provider=${stats.provider} untranslated=${stats.untranslated}`);
+      }
       return;
     }
 
@@ -244,13 +401,26 @@ async function main() {
         return;
       }
       const dry = !has('yes');
-      console.log(dry ? '[dry-run] 将执行: build → install → nls-apply' : '执行: build → install → nls-apply');
+      console.log(dry ? '[dry-run] 将执行: sync → build → install → nls-apply' : '执行: sync → build → install → nls-apply');
       if (dry) return;
+      if (!has('skip-sync')) {
+        const syncArgs = [process.argv[1], 'sync', '--provider', String(opt('provider', 'auto'))];
+        for (const name of ['batch', 'delay-ms', 'endpoint', 'api-key', 'model', 'base-url', 'root']) {
+          const value = opt(name);
+          if (value !== undefined && value !== true) syncArgs.push(`--${name}`, String(value));
+        }
+        const syncRun = spawnSync(process.execPath, syncArgs, { stdio: 'inherit' });
+        if (syncRun.error) throw syncRun.error;
+        if (syncRun.status !== 0) {
+          process.exitCode = syncRun.status ?? 1;
+          return;
+        }
+      }
       const { buildPackage: bp } = await import('../build/index.mjs');
       const outDir = path.join(DIST_DIR, t.version);
-      const hostSource = fs.readFileSync(t.hostChunk, 'utf8');
+      const hostSource = hostSourceForBuild(t);
       const pkg = bp({ versionDir: vd, hostSource, outDir, resourcesDir: RESOURCES_DIR });
-      console.log(`build → ${outDir}（补丁=${pkg.needsPatch}）`);
+      console.log(`build → ${outDir}（补丁=${pkg.plan.needsPatch}）`);
       const res = installPack({ target: t, distDir: outDir, yes: true });
       for (const a of res.actions) console.log(`  ${a}`);
       const nlsFile = nlsDictPath();
@@ -284,6 +454,56 @@ async function main() {
       }
       fs.writeFileSync(dictFile, JSON.stringify(d, null, 2));
       console.log(`并入 ${added} 条到 dom-fallback.json 的 pending 区（待翻译后移入 entries）`);
+      return;
+    }
+
+    case 'nls-sync': {
+      const caches = findNlsCaches();
+      if (!caches.length) { console.log('未发现 clp NLS 缓存。'); return; }
+      const latest = caches
+        .map((c) => ({ ...c, mtimeMs: fs.statSync(c.file).mtimeMs }))
+        .sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+      const arr = JSON.parse(fs.readFileSync(latest.file, 'utf8'));
+      const hasHan = (text) => /[一-鿿]/.test(text);
+      const uniqueEnglish = [...new Set(arr.filter((text) => typeof text === 'string' && text.length > 2 && /[A-Za-z]{3,}/.test(text) && !hasHan(text)))];
+      const dictFile = path.join(RESOURCES_DIR, 'nls-translations.json');
+      const dict = exists(dictFile) ? readJson(dictFile) : {};
+      const missing = uniqueEnglish.filter((text) => !(text in dict));
+      console.log(`最新 NLS 缓存: ${latest.file}`);
+      console.log(`唯一英文 ${uniqueEnglish.length} 条，词典已覆盖 ${uniqueEnglish.length - missing.length} 条，待翻译 ${missing.length} 条`);
+      if (!missing.length) return;
+      const input = Object.fromEntries(missing.map((text) => [text, text]));
+      const provider = opt('provider', 'auto');
+      const { translated, stats } = await translateResources(input, {
+        namespace: 'nls',
+        providerName: provider,
+        providerOpts: {
+          endpoint: opt('endpoint'),
+          apiKey: opt('api-key'),
+          model: opt('model'),
+          baseUrl: opt('base-url'),
+        },
+        resourcesDir: RESOURCES_DIR,
+        batchSize: Number(opt('batch', 20)),
+        delayMs: Number(opt('delay-ms', 150)),
+        onProgress: ({ done, pending }) => process.stdout.write(`\r  provider 进度 ${done}/${pending}   `),
+      });
+      const translatedFlat = flattenResources(translated);
+      const placeholders = (text) => (text.match(/\{\d+\}/g) || []).sort().join('|');
+      let added = 0;
+      let unsafe = 0;
+      let empty = 0;
+      for (const source of missing) {
+        const zh = translatedFlat[source];
+        if (!zh || !zh.trim() || zh.includes('⟦')) { empty++; continue; }
+        if (placeholders(source) !== placeholders(zh)) { unsafe++; continue; }
+        if (/&&\w?/.test(source) && !/&&\w?/.test(zh)) { unsafe++; continue; }
+        dict[source] = zh;
+        added++;
+      }
+      fs.writeFileSync(dictFile, JSON.stringify(dict) + String.fromCharCode(10), 'utf8');
+      console.log(String.fromCharCode(10) + `写入 ${added} 条 → ${dictFile}（跳过 empty=${empty} unsafe=${unsafe}）`);
+      console.log(`统计: override=${stats.override} dictionary=${stats.dictionary} memory=${stats.memory} provider=${stats.provider} untranslated=${stats.untranslated}`);
       return;
     }
 
@@ -336,6 +556,31 @@ async function main() {
       process.exitCode = 1;
     }
   }
+}
+
+// Merge legacy-only branches back into the current zh resource tree. Devin
+// sometimes changes the host bundle without bumping package.json's version;
+// keeping old keys as a superset lets the same zh-CN resource continue to
+// serve the previous bundle while adding keys required by the current one.
+function mergeMissingBranches(current, legacy) {
+  if (Array.isArray(current) && Array.isArray(legacy)) {
+    const out = current.slice();
+    for (let i = 0; i < legacy.length; i++) {
+      if (i in legacy) out[i] = i in out ? mergeMissingBranches(out[i], legacy[i]) : legacy[i];
+    }
+    return out;
+  }
+  if (
+    current && legacy && typeof current === 'object' && typeof legacy === 'object' &&
+    !Array.isArray(current) && !Array.isArray(legacy)
+  ) {
+    const out = { ...current };
+    for (const [key, value] of Object.entries(legacy)) {
+      out[key] = key in out ? mergeMissingBranches(out[key], value) : value;
+    }
+    return out;
+  }
+  return current === undefined ? legacy : current;
 }
 
 // Rebuild a nested object shaped like `en`, replacing leaf strings by flat key.

@@ -44,6 +44,35 @@ export function saveMemory(resourcesDir, entries) {
   });
 }
 
+
+function escapeRegExp(text) {
+  const specials = new Set([...'^$.|?*+()[]{}', String.fromCharCode(92)]);
+  return [...text].map((ch) => specials.has(ch) ? '\\' + ch : ch).join('');
+}
+
+// Apply glossary terms as additional opaque tokens after the structural
+// placeholders have been protected. The token replacement is the glossary
+// target text (rather than the English source), so unprotectText restores the
+// approved terminology even when a machine provider does not support glossaries.
+function protectGlossaryTerms(text, terms, tokens) {
+  let out = text;
+  const entries = Object.entries(terms || {})
+    .filter(([term, target]) => term && target && term.length > 1)
+    .sort((a, b) => b[0].length - a[0].length);
+  for (const [term, target] of entries) {
+    const escaped = escapeRegExp(term);
+    const pattern = /^[A-Za-z0-9]+$/.test(term)
+      ? new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'g')
+      : new RegExp(escaped, 'g');
+    out = out.replace(pattern, () => {
+      const token = `⟦${tokens.length}⟧`;
+      tokens.push(target);
+      return token;
+    });
+  }
+  return out;
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function translateResources(source, {
@@ -77,7 +106,8 @@ export async function translateResources(source, {
     if (memory[en] && !/⟦\d+⟧/.test(memory[en])) { result[key] = memory[en]; stats.memory++; continue; }
     if (memory[en]) delete memory[en];
     const { text, tokens } = protectText(en);
-    pending.push({ key, source: en, protectedText: text, tokens });
+    const protectedText = protectGlossaryTerms(text, glossary.terms, tokens);
+    pending.push({ key, source: en, protectedText, tokens });
   }
 
   if (pending.length && providerName !== 'none') {
@@ -102,7 +132,7 @@ export async function translateResources(source, {
         const zh = raw ? unprotectText(raw, item.tokens) : null;
         if (zh && zh.trim()) {
           result[item.key] = zh;
-          memory[item.source] = zh;
+          if (zh !== item.source) memory[item.source] = zh;
           stats.provider++;
         } else {
           result[item.key] = item.source;

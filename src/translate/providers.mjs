@@ -36,19 +36,74 @@ export function libreTranslateProvider(endpoint, apiKey = null) {
 
 export function googleFreeProvider() {
   const base = 'https://translate.googleapis.com/translate_a/single';
+  const translateJoined = async (joined) => {
+    const params = new URLSearchParams({ client: 'gtx', sl: 'en', tl: 'zh-CN', dt: 't', q: joined });
+    const res = await fetch(`${base}?${params}`, { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status} @ google-free`);
+    const data = await res.json();
+    if (!Array.isArray(data) || !Array.isArray(data[0])) throw new Error('google-free 返回结构异常');
+    return data[0].map((seg) => (Array.isArray(seg) ? seg[0] || '' : '')).join('');
+  };
   return {
     name: 'google-free',
     translate: async (texts) => {
-      const params = new URLSearchParams({ client: 'gtx', sl: 'en', tl: 'zh-CN', dt: 't' });
-      for (const t of texts) params.append('q', t);
-      const res = await fetch(`${base}?${params}`, { signal: AbortSignal.timeout(30000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status} @ google-free`);
-      const data = await res.json();
-      if (!Array.isArray(data) || !Array.isArray(data[0])) return texts;
-      if (Array.isArray(data[0][0])) {
-        return data.map((entry) => (Array.isArray(entry) ? entry.map((seg) => seg[0] || '').join('') : ''));
+      if (!texts.length) return [];
+      if (texts.length === 1) return [await translateJoined(texts[0])];
+      // The endpoint only honours the first repeated `q` parameter, so batch by
+      // newline-joining into one request. Newlines inside source strings are
+      // protected before the provider is called, making the split unambiguous.
+      const joinedResult = await translateJoined(texts.join(String.fromCharCode(10)));
+      const parts = joinedResult.split(String.fromCharCode(10));
+      if (parts.length === texts.length) return parts;
+      // If the service reflows a long batch, fall back to one request per string.
+      const out = [];
+      for (const text of texts) out.push(await translateJoined(text));
+      return out;
+    },
+  };
+}
+
+export function myMemoryProvider() {
+  const base = 'https://api.mymemory.translated.net/get';
+  const translateJoined = async (joined) => {
+    const params = new URLSearchParams({ q: joined, langpair: 'en|zh-CN' });
+    const res = await fetch(`${base}?${params}`, { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status} @ mymemory`);
+    const data = await res.json();
+    const text = data?.responseData?.translatedText;
+    if (!text || data?.quotaFinished) throw new Error(data?.responseDetails || 'mymemory 返回结构异常或配额已用尽');
+    return text;
+  };
+  return {
+    name: 'mymemory',
+    translate: async (texts) => {
+      if (!texts.length) return [];
+      if (texts.length === 1) return [await translateJoined(texts[0])];
+      const joinedResult = await translateJoined(texts.join(String.fromCharCode(10)));
+      const parts = joinedResult.split(String.fromCharCode(10));
+      if (parts.length === texts.length) return parts;
+      const out = [];
+      for (const text of texts) out.push(await translateJoined(text));
+      return out;
+    },
+  };
+}
+
+export function fallbackProvider(providers) {
+  return {
+    name: `auto:${providers.map((p) => p.name).join('+')}`,
+    translate: async (texts) => {
+      let lastError = null;
+      for (const provider of providers) {
+        try {
+          const out = await provider.translate(texts);
+          if (out.length !== texts.length) throw new Error(`${provider.name} 翻译数量不匹配`);
+          return out;
+        } catch (error) {
+          lastError = error;
+        }
       }
-      return [data[0].map((seg) => seg[0] || '').join('')];
+      throw lastError || new Error('auto provider 无可用翻译服务');
     },
   };
 }
@@ -92,7 +147,9 @@ export function openAiCompatibleProvider({ baseUrl, apiKey, model, glossaryText 
 export function createProvider(name, opts) {
   switch (name) {
     case 'echo': return echoProvider();
+    case 'auto': return fallbackProvider([googleFreeProvider(), myMemoryProvider()]);
     case 'google-free': return googleFreeProvider();
+    case 'mymemory': return myMemoryProvider();
     case 'libretranslate': return libreTranslateProvider(opts.endpoint, opts.apiKey);
     case 'openai': return openAiCompatibleProvider({
       baseUrl: opts.baseUrl || process.env.OPENAI_BASE_URL,
@@ -101,7 +158,7 @@ export function createProvider(name, opts) {
       glossaryText: opts.glossaryText,
     });
     default:
-      throw new Error(`未知翻译 provider: ${name}（可选 echo|google-free|libretranslate|openai）`);
+      throw new Error(`未知翻译 provider: ${name}（可选 echo|auto|google-free|mymemory|libretranslate|openai）`);
   }
 }
 

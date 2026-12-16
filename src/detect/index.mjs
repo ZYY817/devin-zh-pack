@@ -8,7 +8,15 @@ export function candidateDevinRoots() {
   const local = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Devin') : null;
   const programFiles = process.env['ProgramFiles'] ? path.join(process.env['ProgramFiles'], 'Devin') : null;
   const programFilesX86 = process.env['ProgramFiles(x86)'] ? path.join(process.env['ProgramFiles(x86)'], 'Devin') : null;
-  return ['D:/Devin', local, programFiles, programFilesX86].filter(Boolean);
+  const driveRoots = [];
+  if (process.platform === 'win32') {
+    for (let code = 67; code <= 90; code++) {
+      const letter = String.fromCharCode(code);
+      if (exists(`${letter}:/`)) driveRoots.push(`${letter}:/Devin`);
+    }
+  }
+  if (!driveRoots.length) driveRoots.push('D:/Devin');
+  return [...new Set([...driveRoots, local, programFiles, programFilesX86].filter(Boolean))];
 }
 
 export function resolveHostDir(devinRoot) {
@@ -41,7 +49,7 @@ export function detectDevin(rootOverride = null) {
 }
 
 export function findHostChunk(assetsDir) {
-  const preferred = walkFiles(assetsDir, (f) => /chunk-entry-host-editor-mode-menu-.*\.js$/i.test(path.basename(f)));
+  const preferred = walkFiles(assetsDir, (f) => /chunk-entry-host-(?:editor-mode-menu|standalone)-.*\.js$/i.test(path.basename(f)));
   const candidates = preferred.length ? preferred : walkFiles(assetsDir, (f) => f.endsWith('.js'));
   for (const file of candidates) {
     let text;
@@ -51,7 +59,20 @@ export function findHostChunk(assetsDir) {
   return null;
 }
 
+function findFunctionNameBefore(source, index) {
+  const at = source.lastIndexOf('function ', index);
+  if (at < 0) return null;
+  const match = /^function\s+([A-Za-z_$][\w$]*)\(/.exec(source.slice(at, at + 200));
+  return match?.[1] ?? null;
+}
+
+function findRegistryInitializer(source, assignIndex) {
+  return findFunctionNameBefore(source, assignIndex);
+}
+
 // Resolve minified export aliases: the host chunk ends with an `export { x as a, ... }` statement.
+// Locale internals are discovered structurally because both the minified names
+// and exported aliases change between standalone builds.
 export function resolveHostExports(source) {
   const exportMatch = source.match(/export\s*\{([^}]+)\}\s*;?\s*$/);
   const map = {};
@@ -61,15 +82,40 @@ export function resolveHostExports(source) {
       if (m) map[m[1]] = m[2];
     }
   }
+
+  let languageListVar = null;
+  let registryInitializer = null;
+  const lazyRegistryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+  const lazyMatch = lazyRegistryRe.exec(source);
+  if (lazyMatch) {
+    languageListVar = lazyMatch[5];
+    registryInitializer = findRegistryInitializer(source, lazyMatch.index);
+  } else {
+    const legacyRe = /(?:^|[,;])([A-Za-z_$][\w$]*)=\[\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+    const legacyMatch = legacyRe.exec(source);
+    if (legacyMatch) languageListVar = legacyMatch[1];
+  }
+
+  const defaultLocaleRe = /function\s+([A-Za-z_$][\w$]*)\(\)\{try\{return localStorage\.getItem\([^)]+\)\|\|`(?:en|zh-CN)`\}catch\{return`(?:en|zh-CN)`\}\}/;
+  const defaultLocaleMatch = defaultLocaleRe.exec(source);
+  const defaultLocaleFn = defaultLocaleMatch?.[1] ?? null;
+  let getLocaleFn = null;
+  if (defaultLocaleFn) {
+    const getLocaleNeedle = `??${defaultLocaleFn}()`;
+    const getLocaleAt = source.indexOf(getLocaleNeedle);
+    if (getLocaleAt >= 0) getLocaleFn = findFunctionNameBefore(source, getLocaleAt);
+  }
+  const persistLocaleFn = /function\s+([A-Za-z_$][\w$]*)\(e\)\{try\{localStorage\.setItem\(/.exec(source)?.[1] ?? null;
+
   return {
     map,
-    initLocales: map._u || null,
-    initI18n: map.Jd || null,
-    i18n: map.at || null,
-    languageList: map.gu || null,
-    getLocale: map.XL || null,
-    persistLocale: map.$L || null,
-    initLocaleStorage: map.rR || null,
+    initLocales: (registryInitializer && map[registryInitializer]) || map._u || map.Mf || null,
+    initI18n: map.Jd || map.Mf || null,
+    i18n: map.at || map.ut || null,
+    languageList: (languageListVar && map[languageListVar]) || map.gu || map.Tf || null,
+    getLocale: (getLocaleFn && map[getLocaleFn]) || (defaultLocaleFn && map[defaultLocaleFn]) || map.XL || map.TB || null,
+    persistLocale: (persistLocaleFn && map[persistLocaleFn]) || map.$L || map.FB || null,
+    initLocaleStorage: map.rR || map.MB || null,
   };
 }
 

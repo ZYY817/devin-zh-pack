@@ -2,12 +2,14 @@
 // i18next interpolations, HTML/component tags, URLs, inline code, shortcuts.
 const PATTERNS = [
   /\{\{[^}]+\}\}/g,                 // {{count}}, {{name}}
+  /\{\d+\}/g,                 // {0}, {1} positional placeholders
   /\$t\([^)]+\)/g,                  // $t(other.key)
   /<\/?[A-Za-z][^>]*>/g,            // <strong>, </code>, <0>
   /https?:\/\/[^\s"'<>)]+/g,        // URLs
   /`[^`\n]+`/g,                     // `inline code`
   /\b(?:Ctrl|Cmd|Alt|Shift|Meta|Option|Enter|Esc|Tab|Space|Delete|Backspace)(?:\+[A-Za-z0-9]+)+/gi, // Ctrl+Shift+P
   /[⌘⇧⌥⌃]/g,                       // mac shortcut symbols
+  /\r\n|\r|\n/g,                 // multiline separators (kept opaque for batched providers)
 ];
 
 export function protectText(text) {

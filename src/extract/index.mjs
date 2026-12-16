@@ -70,11 +70,48 @@ function makeSandboxEnv() {
   };
 }
 
+function escapeRegExp(text) {
+  const specials = new Set([...'^$.|?*+()[]{}', String.fromCharCode(92)]);
+  return [...text].map((ch) => specials.has(ch) ? `\\${ch}` : ch).join('');
+}
+
+// Newer standalone host chunks lazy-initialize the locale registry:
+//   Zu=Hl,Qu=Vu,$u=[{code:`en`...]
+// where Hl/Vu are assembled inside memoized resource-builder functions.
+// Discover those minified names instead of depending on a fixed build hash.
+export function discoverLazyResourceBuilders(source) {
+  const registryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+  const match = registryRe.exec(source);
+  if (!match) return null;
+  const translationVar = match[2];
+  const reviewVar = match[4];
+  return {
+    translation: { functionName: findLazyInitializer(source, translationVar), resultVar: translationVar },
+    review: { functionName: findLazyInitializer(source, reviewVar), resultVar: reviewVar },
+  };
+}
+
+function findLazyInitializer(source, resultVar) {
+  const assignRe = new RegExp(`(^|[^A-Za-z0-9_$])${escapeRegExp(resultVar)}\\s*=\\s*\\{`);
+  const assignMatch = assignRe.exec(source);
+  if (!assignMatch) throw new Error(`在 bundle 中找不到资源变量 ${resultVar} 的对象赋值`);
+  const prefix = source.slice(0, assignMatch.index);
+  const fnRe = /function\s+([A-Za-z_$][\w$]*)\(\)\{return\(\1=e\(\(\(\)=>\{/g;
+  let last = null;
+  let match;
+  while ((match = fnRe.exec(prefix))) last = match;
+  if (!last) throw new Error(`在 bundle 中找不到资源变量 ${resultVar} 的 lazy 初始化函数`);
+  return last[1];
+}
+
 export function extractEnglish(devinRoot = null) {
   const target = detectDevin(devinRoot);
   if (!target.hostChunkSource) throw new Error('未找到包含 i18n 资源的 host chunk');
-  const translation = evaluateBundleFunction(target.hostChunkSource, 'cl', 'sl');
-  const review = evaluateBundleFunction(target.hostChunkSource, 'ou', 'au');
+  const lazyBuilders = discoverLazyResourceBuilders(target.hostChunkSource);
+  const translationSpec = lazyBuilders?.translation ?? { functionName: 'cl', resultVar: 'sl' };
+  const reviewSpec = lazyBuilders?.review ?? { functionName: 'ou', resultVar: 'au' };
+  const translation = evaluateBundleFunction(target.hostChunkSource, translationSpec.functionName, translationSpec.resultVar);
+  const review = evaluateBundleFunction(target.hostChunkSource, reviewSpec.functionName, reviewSpec.resultVar);
   return { target: { ...target, hostChunkSource: undefined }, translation, review };
 }
 

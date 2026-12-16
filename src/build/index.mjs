@@ -26,16 +26,40 @@ export function buildZhRegistryEntry({ preloadFn, mapDeps }) {
   return `{code:\`${ZH_LOCALE}\`,label:\`简体中文\`,translation:${loader(ZH_TRANSLATION_FILE)},review:${loader(ZH_REVIEW_FILE)}},`;
 }
 
-// Insert `{code:zh-CN, ...},` right after `gu=[` in the language registry.
+// Make a fresh install default to zh-CN when the user has not explicitly
+// chosen a language. The exact minified shape is small and stable across the
+// observed standalone builds; if it changes, leave the default untouched.
+export function patchFallbackLocaleSource(hostSource) {
+  const english = '||`en`}catch{return`en`}}';
+  const chinese = `||\`${ZH_LOCALE}\`}catch{return\`${ZH_LOCALE}\`}}`;
+  if (!hostSource.includes(english)) return { patched: false, source: hostSource };
+  return { patched: true, source: hostSource.replace(english, chinese) };
+}
+
+// Insert `{code:zh-CN, ...},` into the language registry. Older builds expose
+// a direct `gu=[` array; newer standalone builds lazy-initialize the array and
+// assign it inside a memoized function. The stable anchor in both layouts is
+// the built-in English entry.
 export function patchHostChunkSource(hostSource, entry) {
+  const withFallback = (source, patched) => {
+    const fallback = patchFallbackLocaleSource(source);
+    return { patched, source: fallback.source, defaultLocalePatched: fallback.patched };
+  };
   if (hostSource.includes(PATCH_MARKER)) {
-    return { patched: false, source: hostSource };
+    return withFallback(hostSource, false);
   }
-  const idx = hostSource.indexOf('gu=[');
-  if (idx < 0) throw new Error('在 host chunk 中找不到语言注册表 gu=[');
-  const at = idx + 'gu=['.length;
+  const legacyIdx = hostSource.indexOf('gu=[');
+  if (legacyIdx >= 0) {
+    const at = legacyIdx + 'gu=['.length;
+    const source = hostSource.slice(0, at) + entry + hostSource.slice(at);
+    return withFallback(source, true);
+  }
+  const englishEntryRe = /\{code:[`"']en[`"'],label:[`"']English[`"']\},/;
+  const match = englishEntryRe.exec(hostSource);
+  if (!match) throw new Error('在 host chunk 中找不到语言注册表（gu=[ 或 English 语言项）');
+  const at = match.index + match[0].length;
   const source = hostSource.slice(0, at) + entry + hostSource.slice(at);
-  return { patched: true, source };
+  return withFallback(source, true);
 }
 
 export function emitResourceChunk(resources) {
@@ -62,7 +86,7 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   const review = readJson(reviewFile);
   const names = discoverLoaderNames(hostSource);
   const entry = buildZhRegistryEntry(names);
-  const { patched, source: patchedSource } = patchHostChunkSource(hostSource, entry);
+  const { patched, source: patchedSource, defaultLocalePatched } = patchHostChunkSource(hostSource, entry);
 
   const domDictFile = path.join(resourcesDir, 'dom-fallback.json');
   const runtimeFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'runtime', 'dom-fallback.js');
@@ -116,6 +140,7 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
     generatedAt: new Date().toISOString(),
     locale: ZH_LOCALE,
     needsPatch: patched,
+    defaultLocalePatched,
     loaderNames: names,
     files: [ZH_TRANSLATION_FILE, ZH_REVIEW_FILE],
     patchedChunkFile: 'host-chunk.patched.js',

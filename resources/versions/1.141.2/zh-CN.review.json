@@ -1,4 +1,75 @@
 {
+  "checkDetails": {
+    "autoapprover": "自动审批器",
+    "humanReviewRecommended": "推荐人工审核",
+    "noHumanReviewRecommended": "不推荐人工审核",
+    "ownerRequirementsApply": "代码所有者要求独立于本建议而适用",
+    "authorIsOwner": "作者是代码所有者",
+    "waitingForOwner": "等待{{owner}}",
+    "reviewNeeded": "需要审核",
+    "addressOwnerFeedback": "解决{{owners, list}}要求的更改，然后请求再次审核",
+    "checkReviewerRequirements": "有关审阅者要求，请参阅自动审批者评论",
+    "authorOwnerExplanation": "作者拥有该区域。不需要额外的代码所有者批准。",
+    "approvedBy": "已批准{{owners, list}}",
+    "currentReviewerSetting": "当前审稿人设置：{{condition}}",
+    "passedWithOutstandingOwners": "这项检查无需等待每个请求的所有者批准即可通过。",
+    "areasUnavailable": "没有记录区域级别的详细信息。所拥有的文件是否已更改尚不清楚。",
+    "reviewerPassWhenFinished": "该审稿人完成后通过。公开的调查结果不会阻止此检查。",
+    "reviewerPassWhenCommentsResolved": "当该审阅者发表的评论得到解决时通过。没有评论的调查结果不会阻止此检查。",
+    "reviewerPassWhenFindingsResolved": "当该审阅者的所有发现都得到解决时通过。",
+    "noReviewNeeded": "无需业主审查",
+    "duration": "持续时间",
+    "durationSeconds": "{{seconds, number}}秒",
+    "status": {
+      "success": "检查通过",
+      "failure": "失败",
+      "pending": "待定",
+      "neutral": "跳过"
+    },
+    "runStatus": {
+      "pending": "排队",
+      "running": "运行中",
+      "completed": "已完成",
+      "failed": "失败",
+      "skipped": "跳过"
+    },
+    "unavailable": "状态不可用",
+    "title": "查看详情",
+    "close": "关闭",
+    "rerun": "重新运行",
+    "ownersFailed": "代码所有者无法完成，因此此拉取请求尚未有结果。",
+    "rerunConflict": "无法重新运行：拉取请求有新的提交或审核正在进行中。",
+    "rerunFailed": "无法重新运行此检查。",
+    "rerunOff": "无法重新运行：此拉取请求的自动审批程序已关闭。",
+    "loading": "正在加载检查详细信息",
+    "detailsUnavailable": "此检查的详细信息不可用。关闭此对话框并重试。",
+    "unowned": "无代码所有者",
+    "changesRequested": "要求更改",
+    "approved": "已批准",
+    "ownersPending": "代码所有者仍在接受评估。批准请求准备就绪后将显示在此处。",
+    "run": "审稿人运行",
+    "openFindings": "研究结果",
+    "count": "{{count, number}}",
+    "spendLimit": "该审阅者未运行，因为已达到其支出限制。",
+    "dismissed": "被解雇",
+    "resolved": "已解决",
+    "open": "打开",
+    "findingsPending": "该审稿人仍在运行。准备好后就会出现调查结果。",
+    "noFindings": "该审稿人没有任何发现。",
+    "requestReview": "请求审核",
+    "openProfile": "在 {{provider}} 打开个人资料",
+    "moreOwners": "+{{count, number}}更多",
+    "areasNeedOwner_one": "{{total, number}} 区域中的 {{count, number}} 需要代码所有者。",
+    "areasNeedOwner_other": "{{total, number}} 区域中的 {{count, number}} 需要代码所有者。",
+    "areas_one": "{{count, number}}面积",
+    "areas_other": "{{count, number}} 地区",
+    "otherAreaCount_one": "{{count, number}}其他地区",
+    "otherAreaCount_other": "{{count, number}}其他地区",
+    "areaOwners": "业主",
+    "areaWhy": "为什么",
+    "areaFiles": "文件·{{count, number}}",
+    "shadow": "影子模式：决策仅供参考，不会阻止此检查或请求批准。"
+  },
   "guide": {
     "step": "第 {{number}} 部分，共 {{total}} 部分",
     "previousPart": "上一部分",
@@ -7,6 +78,8 @@
     "noDescription": "此分组暂无说明。",
     "openInChanges": "在「更改」中打开",
     "diagramSource": "图表源代码",
+    "visualLegend": "+ 添加 ~ 更改 − 删除",
+    "visualSteps": "一跑的步数",
     "showFullChange": "显示完整更改",
     "showReferencedLines": "显示引用的行",
     "openReference": "打开引用 {{number}}",
@@ -101,11 +174,14 @@
   "ide": {
     "workingTree": "工作区",
     "openingDiff": "正在打开差异…",
+    "opening": "开幕…",
+    "stillOpening": "还在开……",
     "viewFile": "查看文件",
     "showFullFile": "显示完整文件",
     "collapseUnchanged": "折叠未更改的区域",
     "showSideBySideDiff": "显示并排差异",
-    "showStackedDiff": "显示堆叠差异"
+    "showStackedDiff": "显示堆叠差异",
+    "openFailed": "该文件无法打开。"
   },
   "landmarks": {
     "reviewSidebar": "拉取请求审查导航"
@@ -114,6 +190,7 @@
     "changes": "更改",
     "files": "文件",
     "reviewers": "审查者",
+    "review": "评论",
     "assignees": "负责人",
     "labels": "标签",
     "addReviewer": "添加审查者",
@@ -154,6 +231,7 @@
     "reRequestReview": "重新请求审查",
     "readExplanation": "阅读说明",
     "requestedAsCodeOwner": "以代码所有者身份被请求审查",
+    "codeOwner": "代码所有者",
     "required": "必填",
     "requiredReviewerCount_one": "（需要 {{count}} 个）",
     "requiredReviewerCount_other": "（需要 {{count}} 个）",
@@ -185,6 +263,9 @@
     "securityReview": "安全审查",
     "spinningUpAgent": "正在启动智能体",
     "finalizing": "即将完成",
+    "generatingSmartDiffs": "生成智能差异",
+    "proposedSkipReview": "建议跳过审核",
+    "checkingSkipReview": "检查是否可以跳过审核",
     "thinking": "正在思考…",
     "done": "完成",
     "failed": "失败",
@@ -227,7 +308,7 @@
     "fetchedPr": "已获取 PR",
     "runningCmd": "运行中",
     "addReviewMd": "在仓库中添加 REVIEW.md，写入针对该仓库的代码审查说明。",
-    "reviewMdFile": "REVIEW.md"
+    "reviewMdFile": "评论.md"
   },
   "jobError": {
     "analysisFailed": "分析失败",
@@ -334,7 +415,7 @@
     "orgGroupDollarLimitDescriptionChat": "你的组织分组已达到支出上限，Devin 无法就此 PR 进行聊天。",
     "orgAcuLimitReachedTitle": "组织 ACU 已达上限",
     "placeholder": "询问有关此 PR 的任何问题…",
-    "playground": "Playground",
+    "playground": "游乐场",
     "postingComment": "正在发布评论",
     "purchaseAcusChat": "购买更多额度以与 Devin 讨论此 PR。",
     "purchaseCreditsChat": "购买更多按需额度以与 Devin 讨论此 PR。",
@@ -357,6 +438,7 @@
   },
   "headerActions": {
     "prAndSessionLinks": "拉取请求与会话链接",
+    "scrollToTop": "滚动到顶部",
     "collapseSidebar": "折叠侧边栏",
     "expandSidebar": "展开侧边栏",
     "signIn": "登录",
@@ -367,8 +449,8 @@
     "pendingComments_one": "{{count}} 条待处理评论",
     "pendingComments_other": "{{count}} 条待处理评论",
     "openInProvider": "在 {{provider}} 中打开",
-    "devinReview": "Devin Review",
-    "devinDesktop": "Devin Desktop",
+    "devinReview": "Devin评论",
+    "devinDesktop": "Devin桌面",
     "reviewRunning": "Devin 正在分析…",
     "reviewRunningTooltip": "查看分析进度",
     "seeChanges": "查看更改",
@@ -420,6 +502,7 @@
     "reviewThisPr": "审查此拉取请求",
     "savingCommentChanges": "正在保存评论更改…",
     "searchComments": "搜索评论",
+    "bot": "{{botName}}",
     "session": "会话",
     "submit": "提交",
     "submitting": "正在提交",
@@ -427,9 +510,8 @@
     "unresolvedComments": "未解决的评论",
     "writeComment": "撰写评论",
     "writeYourReview": "撰写你的审查意见",
-    "goToSession": "前往会话",
+    "openSession": "公开会议",
     "goToSlackThread": "前往 Slack 讨论串",
-    "goToPullRequest": "前往拉取请求",
     "runAnalysisOnLatest": "对最新提交运行分析",
     "reviewTrigger": "分析触发方式",
     "reviewHistory": "分析历史",
@@ -441,7 +523,8 @@
     "copyDevinReviewUrl": "复制 Devin Review URL",
     "turnOnAutoReviewThisPr": "为此 PR 开启自动分析",
     "turnOffAutoReviewThisPr": "为此 PR 关闭自动分析",
-    "reviewTriggerOption": "分析触发方式：{{option}}"
+    "reviewTriggerOption": "分析触发方式：{{option}}",
+    "goToSession": "前往会话"
   },
   "merge": {
     "createMergeCommit": "创建合并提交",
@@ -488,6 +571,7 @@
     "restoreAccess": "恢复访问权限",
     "convertToDraft": "转换为草稿",
     "reviewDraft": "审查草稿",
+    "analyzeDraft": "分析草稿",
     "closePullRequest": "关闭拉取请求",
     "prMerging": "PR 合并",
     "mergeThisPr": "合并此拉取请求",
@@ -500,7 +584,10 @@
     "draftCannotMerge": "草稿 PR 无法合并",
     "changesRequested": "已被要求更改",
     "blockedByBranchProtection": "被分支保护阻止",
+    "conversationsMustBeResolved": "未解决的对话",
+    "removedFromMergeQueue": "从合并队列中删除",
     "branchOutOfDate": "分支已过时",
+    "updateBranch": "更新分支",
     "notReadyToMerge": "尚不能合并",
     "stackBlockedDownstack": "堆栈中下方的某个拉取请求尚不能合并",
     "waitingOnCodeOwnerReview": "等待代码所有者审查",
@@ -555,6 +642,8 @@
     "addComment": "添加文件评论",
     "suggestChange": "建议更改",
     "applySuggestion": "应用建议",
+    "connectToApply": "连接{{provider}}进行申请",
+    "postToApply": "发帖至{{provider}}申请",
     "noDescription": "无描述",
     "addDescription": "添加描述",
     "showLess": "收起",
@@ -615,7 +704,6 @@
     "replyPlaceholder": "回复此讨论串…",
     "requestedChanges": "要求更改",
     "retryAnalysis": "重试分析",
-    "reviewersCount": "审查者（{{count}}）",
     "selectAll": "全选",
     "startAReview": "开始审查",
     "suggestedChange": "建议的更改",
@@ -632,7 +720,14 @@
     "devinAiAnalysis": "Devin 的分析",
     "fromLastAnalysis": "来自上一次分析",
     "generating": "正在生成…",
-    "viewFullSummary": "查看完整摘要"
+    "mergeRisk": "合并风险",
+    "mergeRiskLevels": {
+      "safe": "安全 (1/5)",
+      "low": "低 (2/5)",
+      "medium": "中 (3/5)",
+      "high": "高 (4/5)",
+      "critical": "严重 (5/5)"
+    }
   },
   "connections": {
     "gitConnections": "Git 连接",
@@ -672,7 +767,7 @@
         "智能整理的代码差异"
       ],
       "subtitle": "可整理差异、检测移动代码并标记潜在 Bug 的代码审查。",
-      "title": "Devin Review"
+      "title": "Devin评论"
     },
     "language": {
       "followDisplay": "使用你的显示语言",
@@ -683,6 +778,10 @@
       "subtitle": "选择 Devin 撰写审查评论时使用的语言。",
       "title": "Devin 的审查评论应该使用哪种语言？",
       "viewAllSettings": "在设置中编辑"
+    },
+    "showcase": {
+      "pause": "暂停视频",
+      "play": "播放视频"
     },
     "trigger": {
       "modes": {
@@ -701,6 +800,7 @@
       },
       "noPermission": "你的审查角色不允许选择此项",
       "subtitle": "选择何时运行分析。",
+      "subtitleReviewByDefault": "Devin 会议的 PR 已被分析。选择何时对您自己的 PR 运行分析。",
       "title": "Devin 应该在何时分析你的 PR？",
       "viewInSettings": "在设置中编辑"
     }
@@ -711,19 +811,30 @@
     "orgDollarLimitContactAdmin": "需要企业管理员为你的组织提高支出上限，才能运行完整分析。",
     "orgGroupDollarLimitContactAdmin": "需要企业管理员为你的组织分组提高支出上限，才能运行完整分析。",
     "betterFasterReview": "更优质、更快速的代码审查",
+    "endTitle": "获取此 PR 的导览",
+    "endBody": "Devin Review 将这些更改分组为章节并标记错误。它现在和每次推送时都会分析此 PR。",
+    "endBodyOnce": "Devin Review 将这些更改分组为章节并标记错误。",
     "bugDetection": "Bug 检测",
     "dismiss": "忽略",
+    "dismiss_stepUp": "最小化",
     "notInChapterYet": "尚未归入章节",
     "notInChapterYetDescription": "上一次分析未覆盖的文件更改。",
     "chaptersFromLastAnalysis": "以下为上一次分析的章节。新分析正在运行。",
     "chaptersFromLastAnalysisNotAnalyzed": "以下为上一次分析的章节。此提交尚未分析。",
     "reorganizingChanges": "正在分析并生成指南…",
     "smartDiffs": "指南视图",
+    "smartDiffs_stepUp": "导览",
     "smartDiffsReady": "指南视图已就绪",
     "switchToSmartDiffs": "切换到指南视图"
   },
   "digest": {
     "resizeSplit": "调整分栏大小",
+    "openInNewTab": "在新标签页中打开",
+    "openFullPage": "打开整页",
+    "showReadingPane": "显示阅读窗格",
+    "hideReadingPane": "隐藏阅读窗格",
+    "readingPaneEmptyTitle": "未选择拉取请求",
+    "readingPaneEmptyDescription": "从列表中选择一项以在此处查看。",
     "shortcutApproving": "正在批准 #{{number}}…",
     "shortcutMerging": "正在合并 #{{number}}…",
     "shortcutMerged": "已合并 #{{number}}",
@@ -771,6 +882,8 @@
     "createPrWithDevin": "用 Devin 创建 PR",
     "allRepos": "所有仓库",
     "selectReposToViewPrs": "选择仓库以查看你的 PR",
+    "outsideOrgTitle": "在这个组织之外",
+    "outsideOrgDescription": "您可以在该组织外部访问的存储库中的拉取请求。",
     "reposCount_one": "{{count}} 个仓库",
     "reposCount_other": "{{count}} 个仓库",
     "prCount_one": "{{count}} 个拉取请求",
@@ -799,12 +912,18 @@
     "copied": "已复制！",
     "openedAgo": "创建于 {{time}}",
     "mergedAgo": "合并于 {{time}}",
+    "mergedByAgo": "由 {{user}} {{time}} 合并",
     "closedAgo": "关闭于 {{time}}",
     "createdAgo": "创建于 {{time}}",
     "copyBranchName": "复制分支名",
     "copySourceBranchName": "复制源分支名",
     "copyTargetBranchName": "复制目标分支名",
     "baseBranchPrLink": "{{title}} #{{number}}（{{branch}} 的拉取请求）",
+    "baseBranchDisplay": {
+      "change": "更改目标分支的显示方式",
+      "pr": "公关名称",
+      "branch": "分行名称"
+    },
     "diffBreakdown": {
       "changeDisplay": "更改行数的显示方式",
       "filtered": "已隐藏测试和生成的行。",
@@ -826,6 +945,7 @@
     "somethingWentWrong": "处理此 PR 时出错",
     "connectionLostBanner": "连接已断开。部分数据可能已过时。",
     "rateLimitedBanner": "{{provider}} API 速率限制已超出。检查、审查者和评论可能缺失或已过时。",
+    "rateLimitedReviewRetryBanner": "{{provider}} 是Devin评论的速率限制。审核将自动重试。",
     "prTooLargeBanner": "此拉取请求改动的文件过多，{{provider}} 无法加载。检查、审查者和评论可能缺失或已过时。",
     "providerDataUnavailable": "无法从 {{provider}} 加载。请几分钟后重试。",
     "reviewThreadsUnavailable": "无法加载审查评论。请几分钟后重试。",
@@ -850,6 +970,8 @@
     "failedToStartAnalysis": "启动分析失败",
     "failedToSubmitReview": "提交审查失败",
     "failedToMerge": "合并拉取请求失败",
+    "branchUpdateRequested": "GitHub 正在更新分支",
+    "branchUpdateFailed": "无法更新分支。刷新拉取请求并重试。",
     "newCommitsPushed": "此拉取请求有新提交。请审查变更后重试。",
     "stackMergeStillRunning": "堆栈合并在 GitHub 上仍在进行中",
     "failedToJoinOrg": "加入组织失败",
@@ -875,7 +997,7 @@
     "analysisStartedDesc": "Devin 正在分析此拉取请求。",
     "approved": "已批准",
     "approvedPullRequest": "已批准拉取请求",
-    "approvedPullRequestDescription": "PR #{{prNumber}}",
+    "approvedPullRequestDescription": "公关#{{prNumber}}",
     "autoMergeDisabled": "已禁用自动合并",
     "autoMergeDisabledDescription": "PR #{{prNumber}} 将不会自动合并",
     "autoMergeEnabled": "自动合并已启用",
@@ -959,16 +1081,31 @@
     "diffSettings": "差异设置",
     "diffView": "差异视图",
     "featureNotAvailable": "{{feature}} 不可用",
+    "githubIpAllowList": "{{owner}} GitHub 组织有一个 IP 允许列表，该列表阻止了 Devin，因此 Devin 无法加载或评论此 PR。要求组织所有者<docsLink>将 Devin 的 IP 地址</docsLink>添加到允许列表，然后重新加载此页面。",
+    "githubIpAllowListWhere": "在哪里添加地址",
+    "githubIpAllowListPlaces": "GitHub 有两个位置可以存放这些地址，Review 需要第二个位置：",
+    "githubIpAllowListAppEntries": "<appLink>通过 GitHub 应用程序访问</appLink>：GitHub 为已安装的 Devin GitHub 应用程序添加的条目。它们涵盖了 Devin 作为应用程序所做的事情，例如克隆和推送会话。",
+    "githubIpAllowListManualEntries": "<manualLink>允许的 IP 地址</manualLink>：组织所有者手动添加的条目。代表您审核 PR 的负载和评论，应用程序的条目不涵盖这些内容，因此也必须在此处添加地址。",
     "githubSsoRecovery": "此组织要求 GitHub 单点登录（SSO）。<ssoLink>在 GitHub 上登录该组织</ssoLink>，然后重新授权 Devin。如果 GitHub 跳过了授权，请在 <appsLink>授权的 GitHub Apps</appsLink> 中仅撤销 Devin 的个人授权，然后重试。",
     "reauthorizeGitHub": "重新授权 GitHub",
     "files": "文件",
     "floating": "浮动",
     "hideHighlights": "隐藏高亮",
+    "summarizeTests": "总结测试",
     "fileTreeView": "文件树视图",
     "guideView": "指南视图",
     "fileTreeOnLeft": "文件树置于左侧",
     "layout": "布局",
-    "hideWhitespace": "隐藏空白字符",
+    "whitespaceChanges": "空格变化",
+    "whitespaceAlwaysShow": "始终显示",
+    "whitespaceAlwaysShowDescription": "显示所有差异。",
+    "whitespaceAlwaysHide": "总是隐藏",
+    "whitespaceAlwaysHideDescription": "隐藏所有差异。",
+    "whitespaceHideThisDiffOnly": "仅针对此差异隐藏",
+    "whitespaceShowThisDiffOnly": "仅显示此差异",
+    "whitespaceHideThisDiffShort": "隐藏此差异",
+    "whitespaceShowThisDiffShort": "显示此差异",
+    "whitespaceThisDiffOnlyDescription": "其他差异保持不变。",
     "hybrid": "混合",
     "inline": "内联",
     "join": "加入",
@@ -983,7 +1120,7 @@
     "signIn": "登录",
     "unknown": "未知",
     "signUp": "注册",
-    "nothingToCopy": "没有可复制的内容"
+    "hideWhitespace": "隐藏空白字符"
   },
   "newVersionBanner": {
     "title": "有更新版本的分析可用",
@@ -1013,19 +1150,29 @@
     "loadFailed": "无法加载本次分析的自定义审查者。",
     "rerun": "重新运行",
     "rerunConflict": "无法重新运行：拉取请求有新提交，或已有分析正在进行中。",
-    "rerunFailed": "无法重新运行此审查者。"
+    "rerunFailed": "无法重新运行此审查者。",
+    "scope": {
+      "devinReview": "Devin评论",
+      "summary_one": "Devin 评论 + {{count}} 自定义评论者",
+      "summary_other": "Devin 评论 + {{count}} 自定义评论者",
+      "ran": "兰 ({{count}})",
+      "findings": "研究结果",
+      "didNotRun": "没有跑({{count}})",
+      "failed": "失败",
+      "skipped": "跳过"
+    }
   },
   "mergeManager": {
     "pillRunning": "自动批准者运行中",
     "title": "自动批准者",
-    "decision": {
-      "approve": "批准",
-      "review": "需要审查"
-    },
+    "reviewerName": "Devin 自动审批者",
     "outcome": {
       "autoapproved": "已自动批准",
-      "peerApproved": "已由人工批准",
+      "couldNotApprove": "无法批准",
       "reviewRequired": "未自动批准"
+    },
+    "areas": {
+      "morePaths": "+{{count}}"
     },
     "previousDecision": {
       "approve": "Devin 批准了上一个提交。",
@@ -1037,17 +1184,50 @@
       "failed": "合并风险分类失败。",
       "skipped": "本次分析未进行合并风险分类。"
     },
-    "approval": {
-      "approved": "Devin 批准了此拉取请求。",
-      "withdrawn": "Devin 撤回了之前的批准。",
-      "error": "Devin 无法更新其批准状态。请检查拉取请求中是否存在 Devin 的既有批准。"
-    },
     "loadFailed": "无法加载合并风险结果。",
+    "badge": {
+      "off": "关闭",
+      "notRun": "未运行",
+      "failed": "失败",
+      "skipped": "跳过",
+      "loadFailed": "加载失败"
+    },
+    "notRun": {
+      "off": "Autoapprover 批准无需人工操作即可安全合并的拉取请求，因此审阅者只能看到其余部分。此存储库未启用它。",
+      "offLink": "在审阅设置中打开",
+      "offNoAccess": "请管理审阅设置的人员将其打开。",
+      "noRuleMatch": "此存储库的自动审批程序已启用，但没有规则在此提交上启动它。",
+      "noRuleMatchLink": "查看规则"
+    },
     "shadow": {
       "badge": "影子",
       "approve": "影子模式：Devin 本会批准此拉取请求。未执行任何操作。",
       "withdraw": "影子模式：Devin 本会将此拉取请求留给人工审查，并撤回自己此前的批准。未执行任何操作。",
       "noAction": "影子模式：Devin 不对此拉取请求执行任何操作。"
+    },
+    "comment": {
+      "approvalError": "我将此拉取请求归类为可以安全合并，但我无法发布我的批准。现在需要一个人批准它。",
+      "approvalRateLimited": "我将此拉取请求归类为可以安全合并，但我达到了代码托管的速率限制，无法发布我的批准。现在需要一个人批准它。",
+      "approvalNotPosted": "我将此拉取请求归类为可以安全合并，但我的批准并未发布在此提交上。",
+      "ownPullRequest": "此拉取请求可以安全批准，但 Devin 无法批准自己的拉取请求。",
+      "withdrawn": "我撤回了之前的批准。",
+      "withdrawError": "我无法撤回之前的批准，因此它可能仍在拉取请求中。",
+      "withdrawRateLimited": "我达到了代码托管的速率限制，无法撤回之前的批准，因此它可能仍在拉取请求中。"
+    },
+    "secondApp": {
+      "title": "允许 Devin 批准自己的拉取请求",
+      "description": "安装第二个 GitHub 应用程序以进行 Devin Review。",
+      "askAdmin": "请您的帐户管理员安装第二个 GitHub 应用程序以供 Devin Review。",
+      "install": "安装",
+      "copyLink": "复制管理员链接"
+    },
+    "runningTooltip": "Devin Autoapprover 正在评估此拉取请求以供批准。",
+    "why": "为什么？",
+    "collapse": "折叠",
+    "trace": {
+      "open": "踪迹",
+      "title": "自动审批跟踪",
+      "description": "自动审批程序为此决定记录的所有内容。仅在舞台上展示。"
     }
   },
   "landing": {
@@ -1065,7 +1245,6 @@
     "askDevin": "向 Devin 询问有关 PR 的问题",
     "askDevinDesc": "与 Devin 的智能体推理框架集成，可回答有关 PR 或整个代码库的任何问题。",
     "tryOnAnyPr": "为你的下一个 PR 分析<emphasis>漏洞</emphasis>",
-    "chatAnnotation": "与 Devin 讨论此 PR",
     "changesInPr": "PR 中的变更",
     "securitySectionTitle": "每次代码审查现在都是安全审查。",
     "securitySectionCoverage": "自动化漏洞检测",
@@ -1079,10 +1258,11 @@
     "exampleFindingTitle": "密码修改端点缺少归属校验或管理员授权检查",
     "exampleFindingDescription": "新的 `POST /api/users/password` 处理程序在 `secureFnc` 之后接受任意 `username` 和 `password`，但在调用 `setUsers` 之前从未验证已认证的请求用户是否为同一账号（或管理员）。在此代码库中，未提供 `x-access-token` 时 `verifyToken` 还会创建访客令牌（`jwt-helper.js:46-65`），因此未认证/访客请求可以到达此处理程序并重置任何已知用户的密码，导致账号被接管。",
     "exampleFindingRecommendation": "要求此路由必须由有效且已认证的非访客用户访问，自助修改需验证 `req.userId === req.body.username`（重置则要求管理员权限），并在写入新密码前验证当前密码。拒绝访客/未认证请求，并尽可能避免泄露任意用户名是否存在。",
-    "exampleFile": "示例文件"
+    "exampleFile": "示例文件",
+    "chatAnnotation": "与 Devin 讨论此 PR"
   },
   "analysis": {
-    "bug": "Bug",
+    "bug": "错误",
     "bugDetectionFailed": "Bug 检测失败",
     "failedReviewers": {
       "title": "{{names}} 失败",
@@ -1138,13 +1318,9 @@
     "codeQualityCheckFailed": "代码质量检查失败",
     "codeQualityCheckFailedDescription": "无法生成代码质量结果。请重新运行分析。",
     "noCodePatternIssuesFound": "未发现代码质量问题",
-    "noCodePatternIssuesToCopy": "没有可复制的代码质量问题",
     "noVulnerabilitiesFound": "未发现漏洞",
     "noFlagsFound": "未发现标记",
     "securityFindingsTooltip": "安全漏洞与加固建议",
-    "noBugsToCopy": "没有可复制的未解决 Bug",
-    "noVulnerabilitiesToCopy": "没有可复制的未解决漏洞",
-    "noFlagsToCopy": "没有可复制的未解决标记",
     "outdatedBadgeTooltip": "发现项来自之前的提交",
     "customReviewer": "自定义审查者",
     "reviewerSettings": "审查者设置",
@@ -1181,34 +1357,45 @@
   "autofix": {
     "announcement": {
       "description": "Devin Review 会自动运行在 Devin 创建的 PR 上。Devin 将自动分类处理发现项，并决定是修复、验证还是升级给你处理。",
-      "imageAlt": "Devin Review 2.0",
+      "imageAlt": "Devin评论2.0",
       "manageAutofix": "管理自动修复",
       "manageReviews": "管理审查",
       "title": "Review 2.0 已发布。Devin 现在会自动审查并修复其 PR。",
-      "trialEnds": "我们同时重置了你的 Review 试用期。{{date}} 前审查免费。"
+      "trialEnds": "{{date}} 之前评论免费。",
+      "trialRestartedEnds": "我们还刷新了您的审核试用版。 {{date}} 之前评论免费。"
     },
     "autoFix": "自动修复",
     "autoFixWithDevin": "使用 Devin 自动修复",
     "enableAutoFix": "启用自动修复",
     "enabled": "已启用",
-    "enabledTooltip": "启用后，Devin 将自动修复此组织中所有 Devin PR 上的审查反馈。",
     "enabledTooltipPersonal": "启用后，Devin 将自动修复你所有 Devin PR 上的审查反馈。",
     "enabling": "正在启用…",
     "failedToStartSession": "启动 Devin 会话失败。请重试。",
     "needAdminPermission": "需要组织管理员权限才能启用自动修复。",
     "selectEnvironmentFirst": "请先在主页的编写器中选择一个环境。",
     "startingSession": "正在启动会话…",
-    "willFixBugsOnceTooltip": "Devin 将打开一个会话来修复此 PR 中发现的 Bug。",
     "willFixBugsTooltip": "Devin 将打开一个会话来修复此 PR 中发现的 Bug，并自动修复后续发现的 Bug。",
     "fixWithDevin": "使用 Devin 修复",
+    "fixAllWithDevin": "与 Devin 一起解决所有问题",
+    "fixAllWithDevinTooltip": "Devin 将对结果进行分类，并确定哪些结果需要修复、哪些结果无效或上报给您。",
     "fixOptions": "更多修复选项",
     "fixAllMyPrs": "自动修复我所有 PR 上的发现项",
     "fixAllMyPrsDescription": "Devin 将自动分类处理发现项，并决定是修复、验证还是升级给你处理。",
+    "orgCardTitle": "自动修复每个 PR 的发现结果",
+    "orgCardBody": "对于 {{orgName}} 中的每个 PR，Devin 都会对 Devin Review 的发现进行分类，并决定是否修复、验证或将其上报给您。",
+    "turnOnForOrg": "开启{{orgName}}",
+    "turnOnForMyPrsOnly": "仅针对我的 PR 启用",
+    "myPrsCardTitle": "自动修复我所有 PR 的发现结果",
+    "myPrsCardBody": "对于您的所有 PR，Devin 将对 Devin Review 的发现进行分类，并决定是否修复、验证或将其上报给您。",
+    "turnOnForMyPrs": "为我的 PR 启用",
     "findingsOnThisPr_one": "此 PR 上有 {{count}} 个发现项",
     "findingsOnThisPr_other": "此 PR 上有 {{count}} 个发现项",
     "askedDevinToFix": "已请求 Devin 修复发现项",
+    "askedDevinToFixFinding": "要求Devin修正这一发现",
     "failedToAskDevinToFix": "无法请求 Devin 修复发现项。请重试。",
-    "failedToTurnOn": "无法开启自动修复。请重试。"
+    "failedToAskDevinToFixFinding": "无法要求Devin修正这一发现。请再试一次。",
+    "failedToTurnOn": "无法开启自动修复。请重试。",
+    "willFixBugsOnceTooltip": "Devin 将打开一个会话来修复此 PR 中发现的 Bug。"
   },
   "comments": {
     "clickToClose": "点击关闭评论",
@@ -1306,8 +1493,6 @@
     "requestAdminInvite": "请求管理员邀请你",
     "ssoRequired": "你的 {{provider}} 账号需要 SSO 授权才能访问此组织。请重新关联你的 {{provider}} 账号。",
     "toReviewPR": "要分析此拉取请求：",
-    "unifiedManageRepoAccess": "管理仓库访问权限",
-    "unifiedNeedsRepoGrant": "你需要此仓库的访问权限才能分析拉取请求。请向账号管理员申请权限。",
     "installationSuspended": "安装已暂停",
     "enterpriseAdminGrant": "企业版——必须由管理员授予访问权限",
     "configureRepoAccess": "在 {{provider}} 中配置仓库访问权限",
@@ -1317,7 +1502,9 @@
     "continueWithGithubHost": "继续使用 GitHub（{{host}}）",
     "logInToViewMergeRequest": "登录以查看此合并请求",
     "logInToViewPullRequest": "登录以查看此拉取请求",
-    "privateOrMissing": "{{repo}} #{{number}} 位于私有仓库中，或不存在。"
+    "privateOrMissing": "{{repo}} #{{number}} 位于私有仓库中，或不存在。",
+    "unifiedManageRepoAccess": "管理仓库访问权限",
+    "unifiedNeedsRepoGrant": "你需要此仓库的访问权限才能分析拉取请求。请向账号管理员申请权限。"
   },
   "reference": {
     "copyPaste": "复制 + 粘贴",
@@ -1348,48 +1535,80 @@
   "trial": {
     "dismissBanner": "关闭试用横幅",
     "announcement": "Review 2.0 公告",
+    "renewedCountdown_one": "回顾2.0试用版（续订）：<countdown>{{days}}还剩一天</countdown>",
+    "renewedCountdown_other": "Review 2.0试用版（续订）：<countdown>{{days}}天还剩</countdown>",
     "countdown_one": "Review 试用：<countdown>剩余 {{days}} 天</countdown>",
     "countdown_other": "Review 试用：<countdown>剩余 {{days}} 天</countdown>",
     "creditNotice": "试用结束后，分析将消耗额度。"
   },
   "stopBanner": {
     "auto_review_excluded": {
+      "line": "PR 被排除在自动审核之外。",
+      "detail_one": "此 PR 符合以下排除规则，因此 Devin Review 不会自动运行：",
+      "detail_other": "此 PR 符合以下排除规则，因此 Devin Review 不会自动运行：",
+      "toggle": "显示详情",
       "settings": "设置",
       "title": "自动分析因例外规则被跳过",
-      "body": "规则和例外可由组织管理员设置。"
+      "title_stepUp": "Devin Review 未在此 PR 中运行",
+      "body": "规则和例外可由组织管理员设置。",
+      "body_stepUp": "Devin Review 排除了此 PR，因为它符合自动审核例外。您的组织管理员可以修改例外情况。"
     },
     "bugsTabDisabled": "此提交没有可用的分析",
     "actions": {
       "run_and_enable_auto": "分析 PR",
       "resume_auto": "恢复分析",
+      "resume_auto_stepUp": "更新预算并分析",
       "review_now": "立即分析",
+      "review_now_stepUp": "立即分析",
       "review_again": "分析最新提交",
+      "review_again_stepUp": "分析一次",
       "keep_reviewing": "自动分析",
+      "keep_reviewing_stepUp": "分析所有推送",
       "view_plans": "查看套餐",
       "manage_limits": "管理限额"
     },
     "not_run": {
       "title": "Devin 尚未分析此拉取请求",
-      "body": "Devin 可以发现 Bug、评估架构决策并标记安全问题。"
+      "title_stepUp": "使用 Devin Review 分析此拉取请求",
+      "body": "Devin 可以发现 Bug、评估架构决策并标记安全问题。",
+      "body_stepUp": "Devin Review 可以自动查找拉取请求中的错误和安全问题。 Devin Review 还将制作拉取请求的导览。"
     },
     "latest_not_reviewed": {
       "title": "Devin 尚未分析最新变更",
+      "title_stepUp": "分析最新变化",
       "body": "Devin 分析的是较早的提交，因此其发现项可能未反映最新变更。",
+      "body_stepUp": "Devin Review 分析了此 PR 的早期提交。对最新的提交运行 Devin Review，以获得最新的分析和指导。",
+      "stepUpBody_one": "Devin Review 对该 PR 的最后一次分析是在 {{count}} 提交之前。对最新的提交运行 Devin Review，以获得最新的分析和指导。",
+      "stepUpBody_other": "Devin Review 对此 PR 的最后一次分析是在 {{count}} 提交之前。对最新的提交运行 Devin Review，以获得最新的分析和指导。",
       "lastReviewedCommit": "Devin 上次分析的提交是 <code>{{sha}}</code>。",
       "newCommits_one": "{{count}} 个新提交尚未分析。",
       "newCommits_other": "{{count}} 个新提交尚未分析。"
     },
     "draft": {
       "title": "Devin 会跳过对草稿拉取请求的自动分析",
-      "body": "当拉取请求被标记为待审查时，Devin 会对其进行分析。"
+      "title_stepUp": "Devin Review 未配置为分析草稿",
+      "body": "当拉取请求被标记为待审查时，Devin 会对其进行分析。",
+      "body_stepUp": "一旦标记为可供审核，Devin Review 将对其进行分析。"
     },
     "merge_conflicts": {
       "title": "合并冲突",
-      "body": "合并冲突解决后，Devin 的自动分析将运行。你也可以现在手动运行。"
+      "title_stepUp": "Devin评论：跳过此推送",
+      "body": "合并冲突解决后，Devin 的自动分析将运行。你也可以现在手动运行。",
+      "body_stepUp": "Devin Review 检测到此 PR 上存在合并冲突。合并冲突解决后，Devin 审核将恢复。"
+    },
+    "acu_limit_reached": {
+      "title": "达到 ACU 限制",
+      "body": "您已达到此计费周期的 ACU 限制，因此 Devin Review 无法分析此拉取请求。",
+      "request": "请求更多 ACU"
     },
     "budget_reached": {
       "title": "分析已暂停：达到单个 PR 的花费上限",
+      "title_stepUp": "Devin 评论已暂停此 PR",
       "body": "分析已达到此拉取请求的花费上限，Devin 已停止分析新提交。",
+      "body_stepUp": "Devin Review 已达到此 PR 的支出限制。更新预算以分析当前和未来的承诺。",
+      "stepUpBodyDollars": "Devin Review 达到了此 PR 的 {{limit}} 支出限制。更新预算以分析当前和未来的承诺。",
+      "stepUpBodyAcus_one": "Devin Review 达到了此 PR 的 {{count}} ACU 支出限制。更新预算以分析当前和未来的承诺。",
+      "stepUpBodyAcus_other": "Devin Review 达到了此 PR 的 {{count}} ACU 支出限制。更新预算以分析当前和未来的承诺。",
       "detail": "恢复分析会补充预算，并为新提交重新开启自动分析。"
     },
     "too_large": {
@@ -1411,7 +1630,17 @@
     },
     "billing": {
       "title": "当前套餐无法使用分析功能",
-      "body": "没有可用于分析的额度，因此此拉取请求仅显示差异。"
+      "title_stepUp": "订阅新计划以使用 Devin Review",
+      "body": "没有可用于分析的额度，因此此拉取请求仅显示差异。",
+      "body_stepUp": "订阅 Devin Review 来分析此 PR 并制作导游。",
+      "contactAdmin": "请联系您的计费管理员订阅该计划。"
+    },
+    "autoUnavailable": {
+      "permission": "Devin 还可以自动分析每个新的提交。您的审阅权限不允许这样做。请求管理员更改您的权限。",
+      "notConnected": "此存储库未连接到您的组织。 Devin 可以自动分析存储库中的每个拉取请求。"
+    },
+    "stepUp": {
+      "moreOptions": "更多选择"
     },
     "scope": {
       "pr": {
@@ -1428,12 +1657,27 @@
       },
       "connectHint": "在设置中连接你的 git 账号以开启此功能",
       "permissionHint": "你的 Review 权限不允许自动分析",
-      "adminHint": "只有 Review 管理员可以开启此功能"
+      "adminHint": "复制链接供审核管理员打开此功能"
+    },
+    "webhooksQuiet": {
+      "title": "{{provider}} 未向 Devin 发送事件",
+      "body": "Devin 在过去 7 天内没有收到来自此存储库的 {{provider}} 连接的 Webhook，因此评论和评论规则不会自行启动。将连接的 Webhook 添加到此存储库。",
+      "bodyNonAdmin": "Devin 在过去 7 天内没有收到来自此存储库的 {{provider}} 连接的 Webhook，因此评论和评论规则不会自行启动。要求 Devin 管理员设置 {{provider}} webhook。",
+      "setUp": "设置 {{provider}} webhook"
+    },
+    "confirm": {
+      "pr": "Devin Review 将分析对此拉取请求的每次推送。",
+      "user": "Devin Review 将分析您所有拉取请求的每次推送。",
+      "repo": "Devin Review 将分析{{repo}}中的每个推送到每个拉取请求。",
+      "actionUser": "分析我所有的拉取请求",
+      "actionRepo": "分析{{repo}}中的每个拉取请求",
+      "dismiss": "解雇"
     }
   },
   "consumption": {
     "currentReview": "当前分析",
     "totalAcuUsage": "ACU 总用量",
+    "totalUsage": "总使用量",
     "totalOnDemandUsage": "按需用量总计",
     "reviewsRan": "已运行分析数",
     "size": "大小",
@@ -1474,14 +1718,14 @@
       "authVerified": "鉴权",
       "basicInfoLoaded": "信息",
       "diffsLoaded": "差异",
-      "githubDataLoaded": "github",
+      "githubDataLoaded": "GitHub",
       "allLazyLoaded": "懒加载",
       "diffDisplayed": "差异已显示",
       "fullUiSaturated": "UI 就绪"
     },
     "phase": {
       "stalled": "停滞",
-      "dns": "DNS",
+      "dns": "域名系统",
       "connect": "连接",
       "ttfb": "TTFB",
       "download": "下载"
@@ -1494,7 +1738,7 @@
     "expandWaterfall": "展开瀑布图",
     "collapseWaterfall": "折叠瀑布图",
     "dismissOverlay": "关闭性能浮层",
-    "rum": "rum",
+    "rum": "朗姆酒",
     "openRumSession": "在 Datadog RUM 中打开此浏览器会话的请求",
     "milestoneLegend": "里程碑"
   },
@@ -1530,6 +1774,8 @@
   },
   "diff": {
     "addComment": "添加评论",
+    "commentOnLine": "评论{{file}}行{{line}}",
+    "commentOnOldLine": "评论{{file}}老线{{line}}",
     "fileOccurrence": "（{{index}}/{{total}}）",
     "imageBeforeAlt": "之前版本",
     "imageAfterAlt": "之后版本",
@@ -1545,6 +1791,9 @@
   },
   "securityFinding": {
     "severityCritical": "严重",
+    "severityHigh": "高",
+    "severityMedium": "中等",
+    "severityLow": "低",
     "severityWarning": "警告"
   },
   "inbox": {

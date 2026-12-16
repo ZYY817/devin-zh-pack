@@ -2,6 +2,28 @@ version: 1
 locale: zh-CN
 terms:
   Devin: Devin
+  Slack: Slack
+  GitHub: GitHub
+  GitHub Enterprise: GitHub Enterprise
+  Claude: Claude
+  Claude Code: Claude Code
+  Codex: Codex
+  Copilot: Copilot
+  VS Code: VS Code
+  ChatGPT: ChatGPT
+  Jira: Jira
+  Linear: Linear
+  Notion: Notion
+  DeepWiki: DeepWiki
+  Devin Desktop: Devin Desktop
+  Devin Review: Devin Review
+  Linux: Linux
+  macOS: macOS
+  Windows: Windows
+  GitLab: GitLab
+  Instagram: Instagram
+  WhatsApp: WhatsApp
+  YouTube: YouTube
   Session: 会话
   Sessions: 会话
   Workspace: 工作区

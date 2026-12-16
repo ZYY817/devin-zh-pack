@@ -29,8 +29,9 @@ Devin 官方暂未提供中文界面。本项目为 Devin Desktop 补上一套�
 
 | Devin Desktop 版本 | 状态 |
 |---|---|
-| **1.141.2** | ✅ 已适配，作者日常使用中 |
-| 其他版本 | ⛔ 安装器会检测并拒绝安装 |
+| **1.141.2** | ✅ 已适配（含新旧两种 standalone lazy-registry bundle，2026-12-16 核对） |
+| 旧版直接 `gu=[...]` 布局 | ✅ 保留兼容路径；以实际检测到旧版 Devin 时验证为准 |
+| 其他版本 | ⚠️ 安装器会先做结构检测；锚点或 hash 不匹配时拒绝覆盖 |
 
 **如何查看 Devin 版本：** 标题栏或「关于」页面；也可以直接运行 `安装.cmd`，第一步会打印检测到的版本号。
 
@@ -58,8 +59,8 @@ Devin 官方暂未提供中文界面。本项目为 Devin Desktop 补上一套�
 
 Devin 自动更新会覆盖掉语言包补丁，界面会变回英文：
 
-- **新版本已适配** → 重新双击一次 `安装.cmd` 即可
-- **新版本未适配** → 安装器会提示版本不匹配，请等待更新
+- **新版本已适配或可结构化识别** → 重新双击一次 `安装.cmd` 即可；它会重新提取英文资源、复用未变化译文、补译新增条目并重建补丁。当前适配器按 host chunk 结构动态识别，不依赖固定 chunk hash；翻译默认使用 `auto` provider，google-free 被限流时会自动回退 MyMemory
+- **新版本结构不兼容** → 安装器会提示无法识别锚点或版本不匹配并拒绝覆盖，请等待更新
 
 ## 翻译范围
 
@@ -78,7 +79,7 @@ Devin 内部使用 [i18next](https://www.i18next.com/) 做国际化，只是没�
 
 | 层 | 作用 | 规模 |
 |---|---|---|
-| ① i18n 资源 | 注册一套 `zh-CN` 资源，走官方 i18n 路径渲染，是覆盖面的主力 | 约 33,000 条 |
+| ① i18n 资源 | 注册一套 `zh-CN` 资源，走官方 i18n 路径渲染，是覆盖面的主力 | 约 38,500 条 |
 | ② 工作台 NLS | 翻译 VS Code 风格的工作台外壳（菜单栏、编辑器、终端面板等） | 约 27,000 条 |
 | ③ DOM 兜底 | 一个轻量 `MutationObserver`，补上前两层覆盖不到的文本（服务端下发文案、动态菜单等） | 按需收集 |
 
@@ -129,6 +130,8 @@ node src/cli/index.mjs update --yes      # 构建并安装（= 安装.cmd）
 node src/cli/index.mjs restore --yes     # 还原 i18n 补丁
 node src/cli/index.mjs nls-restore --yes # 还原工作台 NLS 补丁
 node src/cli/index.mjs verify            # 校验中文资源（占位符 / 标签 / 覆盖率）
+node src/cli/index.mjs sync              # 重新提取当前资源并只补译新增/变化条目
+node src/cli/index.mjs nls-sync          # 补译最新工作台 NLS 缓存缺失条目
 ```
 
 涉及写入的命令默认都是 dry-run，加 `--yes` 才会真正执行。

@@ -90,4 +90,107 @@ translation:
   inbox.from: 来自
   securityRedTeaming.requests.columnRequest: 请求
   settings.memberPane.request: 请求
+  awm.noSessions: 暂无会话
+  awm.latestSessionsShown: 显示最新 {{shown}} 条，共 {{total}} 条
+  awm.budgetUsedNoLimit: 已使用 {{used}} ACU，无上限
+  awm.budgetUsedNoLimitDollars: 已使用 {{used}}，无上限
+  awm.budgetLeftOfLimit: 剩余 {{left}} / {{limit}} ACU
+  awm.budgetLeftOfLimitDollars: 剩余 {{left}} / {{limit}}
+  awm.budgetLeftOfLimitPercent: 剩余 {{left}} / {{limit}} ACU（{{percent}}）
+  awm.budgetLeftOfLimitPercentDollars: 剩余 {{left}} / {{limit}}（{{percent}}）
+  awm.budgetUsedOfLimit: 已使用 {{used}} / {{limit}} ACU
+  awm.budgetUsedOfLimitDollars: 已使用 {{used}} / {{limit}}
+  awm.budgetUsedOfLimitPercent: 已使用 {{used}} / {{limit}} ACU（{{percent}}）
+  awm.budgetUsedOfLimitPercentDollars: 已使用 {{used}} / {{limit}}（{{percent}}）
+  awm.budgetOver: 超出预算 {{over}} ACU
+  awm.budgetOverDollars: 超出预算 {{over}}
+  awm.budgetLeftLabel: {{name}} 剩余预算
+  awm.budgetLifetimeSpent: 累计已使用 {{value}} ACU
+  awm.openBot: 打开 {{name}}
+  awm.openBotButton: 打开 {{botName}}
+  awm.workforce: 团队
+  awm.allAccessible: 全部可访问
+  awm.mine: 我创建的
+  awm.searchBots: 搜索 {{botNamePlural}} 或创建者
+  awm.accessibleBotsDescription: 你在此组织中有权访问的自己和他人的 {{botNamePlural}}。
+  awm.workforceDescription: 此组织中的成员，以及他们创建的、你有权访问的 {{botNamePlural}}。
+  awm.people: 成员
+  awm.workforceViews: 团队视图
+  awm.searchWorkforce: 搜索成员或 {{botNamePlural}}
+  awm.personWorkforceCount: {{botNamePlural}}：{{count, number}} · 进行中的成果：{{campaigns, number}}
+  awm.moreBots_one: +{{count, number}} 个{{botName}}
+  awm.moreBots_other: +{{count, number}} 个{{botNamePlural}}
+  awm.noActiveCampaign: 没有进行中的成果
+  awm.noVisibleBots: 你没有可查看的 {{botNamePlural}}
+  awm.workforceCount: 成员：{{count, number}} · {{botNamePlural}}：{{bots, number}}
+  awm.nextPeople: 下一页
+  awm.peoplePage: {{from, number}}–{{to, number}} / 共 {{count, number}} 名成员
+  awm.workforceError: 无法加载团队信息
+  awm.workforceErrorDescription: 无法加载组织成员或可访问的 {{botNamePlural}}。
+  awm.teamsSource: 从身份提供商同步的、具有组织角色的群组。
+  awm.noPeople: 没有匹配的成员
+  awm.viewAllBots: 查看所有 {{botNamePlural}}
+  awm.noBots: 暂无 {{botNamePlural}}
+  awm.workforceTitle: 团队管理
+  awm.sectionsLabel: 团队分区
+  awm.activeCampaigns: 进行中的成果
+  awm.nav: 团队管理
+  awm.title: 成果
+  awm.filterStatus: 按状态筛选
+  awm.allStatuses: 全部状态
+  awm.status.scoping: 范围确定中
+  awm.viewNamedCampaign: 查看 {{name}} 成果
+  awm.emptyTitle: 没有匹配的成果
+  awm.emptyDescription: 请尝试其他搜索词或状态筛选器。
+  awm.clearFilters: 清除筛选器
+  awm.owner: 由 {{name}} 负责
+  awm.noReading: 暂无读数
+  awm.noReadingAwaitingApproval: 批准该成果后开始跟踪
+  awm.noReadingTrackingStarted: 跟踪已开始
+  awm.percentagePoints: {{value}} 个百分点
+  awm.metricChart: {{metric}}：当前 {{current}}，目标 {{target}}。读数按时间从旧到新排列。
+  awm.campaignStartedOn: 跟踪已于 {{date}} 开始。
+  awm.currentAndGoal: {{current}} · 目标 {{goal}}
+  awm.changeThisWeek: 本周 {{arrow}} {{value}}
+  awm.metricUpThisWeek: 本周上升 {{value}}
+  awm.metricDownThisWeek: 本周下降 {{value}}
+  awm.budgetTotal: 总计 {{value}} ACU
+  awm.budgetTotalDollars: 总计 {{value}}
+  awm.budgetPerMonth: 每月 {{value}} ACU
+  awm.budgetPerMonthDollars: 每月 {{value}}
+  awm.noBudget: 计划中没有预算
+  awm.budgetKindLifetime: 全周期
+  awm.goalValue: 目标 {{value}}
+  awm.review: 审核
+  awm.approvalStartDescription: 开始工作前，需要批准该计划和预算。
+  awm.approvalChangeDescription: 新计划正在等待批准。在你做出决定前，当前计划会继续运行。
+  awm.newCampaign.goalLabel: 成果
+  awm.newCampaign.submit: 在聊天中继续
+  awm.newCampaign.starters.flakyTests: 将 CI 中不稳定测试的失败次数减少一半
+  awm.newCampaign.starters.dependencies: 让每个依赖与最新版本相差不超过一个次要版本
+  awm.newCampaign.starters.deadCode: 删除所有未使用的文件、导出项和功能开关
+  awm.newCampaign.starters.docs: 为每个公共 API 端点编写文档
+  awm.newCampaign.starters.alerts: 将每周值班告警次数减半
+  awm.newCampaign.starterNames.flakyTests: 不稳定测试修复员
+  awm.newCampaign.starterNames.dependencies: 依赖守护员
+  awm.newCampaign.starterNames.errors: 错误猎手
+  awm.newCampaign.starterNames.bugBacklog: 缺陷清理员
+  awm.newCampaign.starterNames.ciTime: CI 医生
+  awm.newCampaign.starterNames.deadCode: 代码清理员
+  awm.newCampaign.starterNames.docs: 文档撰写员
+  awm.newCampaign.starterNames.prReview: PR 守护员
+  awm.newCampaign.starterNames.lint: Lint 清理员
+  awm.newCampaign.starterNames.alerts: 告警管理员
+  awm.newCampaign.startersLabel: 试试这些想法
+  awm.newCampaign.rename: 重命名新 {{botName}}
+  awm.newCampaign.shuffleStarters: 换一批想法
+  awm.noCampaigns: 暂无成果
+  awm.noCurrentCampaigns: 当前没有进行中的成果
+  awm.noCampaignsDescription: {{botNamePlural}} 提出的成果会显示在这里。
+  worklog.campaignApprovalSendDollarAmount: 发送 {{amount}} 等待审批
+  worklog.approveBudgetDollarAmount: 批准 {{amount}}
+  sessionTabs.campaign: 成果
+  settings.requestScopeCampaign: 成果
+  worklog.metricProposalTrack: 分配成果
+  worklog.metricProposalTracking: 已分配成果
 review: {}
