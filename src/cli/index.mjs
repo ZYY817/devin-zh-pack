@@ -39,15 +39,19 @@ function versionDir(version) {
 // Build against the pristine host chunk even when the currently installed
 // chunk is already patched. Otherwise patch-plan.originalSha256 would describe
 // the patched file and reinstalling after a rollback would incorrectly fail.
-function hostSourceForBuild(target) {
-  const current = fs.readFileSync(target.hostChunk, 'utf8');
-  if (!current.includes(PATCH_MARKER)) return current;
+function originalHostSource(target) {
+  const source = target.hostChunkSource ?? (target.hostChunk ? fs.readFileSync(target.hostChunk, 'utf8') : null);
+  if (!source) throw new Error('未找到 host chunk');
+  if (!source.includes(PATCH_MARKER)) return source;
   const state = currentState(target.hostDir);
   if (state?.backupFile && exists(state.backupFile)) {
     const backup = fs.readFileSync(state.backupFile, 'utf8');
-    if (!backup.includes(PATCH_MARKER)) return backup;
+    if (!backup.includes(PATCH_MARKER)) {
+      console.log('  （host chunk 已是补丁版，构建改用备份中的原始文件）');
+      return backup;
+    }
   }
-  return current;
+  throw new Error('host chunk 已是补丁版但找不到原始备份，无法构建。请先还原。');
 }
 
 // NLS 词典：发布版放 resources/；开发期 work/ 里的新产物优先。
@@ -98,8 +102,7 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
   node src/cli/index.mjs translate --provider openai --model deepseek-chat --limit 200
   node src/cli/index.mjs build
   node src/cli/index.mjs install --yes
-  # 然后完整重启 Devin；若曾手动选过英文，在 DevTools 里执行:
-  #   localStorage.setItem('devin-language','zh-CN'); location.reload();
+  # 安装后完全重启 Devin 即为中文界面
 `;
 
 async function main() {
@@ -117,6 +120,9 @@ async function main() {
       if (t.exportsInfo) {
         console.log(`导出别名: initLocales=${t.exportsInfo.initLocales} langs=${t.exportsInfo.languageList} getLocale=${t.exportsInfo.getLocale} persist=${t.exportsInfo.persistLocale}`);
       }
+      if ((t.hostChunks || []).length > 1) {
+        console.log(`⚠ 检测到 ${t.hostChunks.length} 个含语言注册表的 chunk——当前仅补丁第一个，其他模式窗口可能仍为英文`);
+      }
       const state = currentState(t.hostDir);
       console.log(`中文包状态: ${state ? `已安装 (${state.locale} @ ${state.installedAt})` : '未安装'}`);
       const vd = versionDir(t.version);
@@ -125,7 +131,7 @@ async function main() {
         console.log(`  ${f}: ${exists(path.join(vd, f)) ? '✓' : '✗'}`);
       }
       console.log(`
-语言切换方法: 完整重启 Devin 后默认启用 ${ZH_LOCALE}；若曾手动选过英文，请在 DevTools Console 执行 localStorage.setItem('devin-language','${ZH_LOCALE}'); location.reload();`);
+语言说明: 中文已设为默认，重启即生效。如需切回英文: localStorage.setItem('devin-language','en')`);
       return;
     }
 
@@ -280,7 +286,7 @@ async function main() {
       const t = detectDevin(opt('root'));
       const vd = versionDir(version);
       const outDir = path.join(DIST_DIR, version);
-      const { plan } = buildPackage({ versionDir: vd, hostSource: hostSourceForBuild(t), outDir });
+      const { plan } = buildPackage({ versionDir: vd, hostSource: originalHostSource(t), outDir });
       console.log(`已构建 → ${outDir}`);
       console.log(`  需要补丁: ${plan.needsPatch}  preload=${plan.loaderNames.preloadFn} mapDeps=${plan.loaderNames.mapDeps}`);
       return;
@@ -289,18 +295,30 @@ async function main() {
     case 'install': {
       const version = resolveVersion();
       const t = detectDevin(opt('root'));
+      if (version !== t.version) {
+        console.error(`版本不匹配：目标 Devin 是 ${t.version}，但请求安装 ${version} 的包。`);
+        process.exit(1);
+      }
       const distDir = path.join(DIST_DIR, version);
+      if (!exists(path.join(distDir, 'patch-plan.json'))) {
+        console.error(`缺少构建产物 ${distDir}——请先运行: node src/cli/index.mjs build`);
+        process.exit(1);
+      }
       const res = installPack({ target: t, distDir, yes: has('yes') });
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
-      if (res.dryRun) console.log(`\n确认无误后加 --yes 执行。安装后请完整重启 Devin；若曾手动选过英文，请在 DevTools 执行 localStorage.setItem('devin-language','zh-CN'); location.reload();`);
-      else console.log(`\n安装完成。请完整重启 Devin；若曾手动选过英文，再执行 localStorage.setItem('devin-language','zh-CN'); location.reload();`);
+      if (res.dryRun) console.log('\n确认无误后加 --yes 执行。');
+      else console.log('\n安装完成。完全重启 Devin 后界面即为中文（默认语言已内嵌，无需手动设置）。');
       return;
     }
 
     case 'restore': {
       const t = detectDevin(opt('root'));
       const res = restorePack({ target: t, yes: has('yes') });
-      if (res.reason) { console.log(res.reason); return; }
+      if (res.reason) {
+        (res.fatal ? console.error : console.log)(res.reason);
+        if (res.fatal) process.exitCode = 1;
+        return;
+      }
       for (const a of res.actions) console.log(`  ${res.dryRun ? '[dry-run] ' : ''}${a}`);
       if (res.dryRun) console.log('\n确认无误后加 --yes 执行。');
       else console.log('\n已还原。');
@@ -418,7 +436,7 @@ async function main() {
       }
       const { buildPackage: bp } = await import('../build/index.mjs');
       const outDir = path.join(DIST_DIR, t.version);
-      const hostSource = hostSourceForBuild(t);
+      const hostSource = originalHostSource(t);
       const pkg = bp({ versionDir: vd, hostSource, outDir, resourcesDir: RESOURCES_DIR });
       console.log(`build → ${outDir}（补丁=${pkg.plan.needsPatch}）`);
       const res = installPack({ target: t, distDir: outDir, yes: true });

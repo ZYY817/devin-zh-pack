@@ -8,15 +8,19 @@ export function candidateDevinRoots() {
   const local = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Devin') : null;
   const programFiles = process.env['ProgramFiles'] ? path.join(process.env['ProgramFiles'], 'Devin') : null;
   const programFilesX86 = process.env['ProgramFiles(x86)'] ? path.join(process.env['ProgramFiles(x86)'], 'Devin') : null;
-  const driveRoots = [];
+  const roots = [local, programFiles, programFilesX86];
+  // Devin 常被手工装到非系统盘根目录（如 D:\Devin、F:\Devin）。
+  // 逐盘符探测固定路径，成本只有一次 exists 检查。
   if (process.platform === 'win32') {
-    for (let code = 67; code <= 90; code++) {
-      const letter = String.fromCharCode(code);
-      if (exists(`${letter}:/`)) driveRoots.push(`${letter}:/Devin`);
+    for (let c = 67; c <= 90; c++) { // C..Z
+      const letter = String.fromCharCode(c);
+      const candidate = `${letter}:/Devin`;
+      if (exists(path.join(candidate, 'resources', 'app', 'package.json'))) roots.push(candidate);
     }
   }
-  if (!driveRoots.length) driveRoots.push('D:/Devin');
-  return [...new Set([...driveRoots, local, programFiles, programFilesX86].filter(Boolean))];
+  // 最后手段：正在运行的 Devin 进程路径（本工具常在被补丁的 Devin 里运行）。
+  if (!roots.length && process.env.DEVIN_ROOT) roots.push(process.env.DEVIN_ROOT);
+  return [...new Set(roots.filter(Boolean))];
 }
 
 export function resolveHostDir(devinRoot) {
@@ -33,7 +37,8 @@ export function detectDevin(rootOverride = null) {
     if (!exists(pkgFile) || !exists(indexFile)) continue;
     const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
     const assetsDir = path.join(hostDir, 'assets');
-    const hostChunk = findHostChunk(assetsDir);
+    const hostChunks = findHostChunks(assetsDir);
+    const hostChunk = hostChunks[0] ?? null;
     return {
       devinRoot: root,
       appDir,
@@ -42,21 +47,30 @@ export function detectDevin(rootOverride = null) {
       indexFile,
       assetsDir,
       hostChunk,
+      hostChunks,
       hostChunkSource: hostChunk ? fs.readFileSync(hostChunk, 'utf8') : null,
     };
   }
   throw new Error(`未找到 Devin 安装目录。已尝试: ${roots.join(', ')}`);
 }
 
-export function findHostChunk(assetsDir) {
-  const preferred = walkFiles(assetsDir, (f) => /chunk-entry-host-(?:editor-mode-menu|standalone)-.*\.js$/i.test(path.basename(f)));
+// Find ALL chunks that carry the language registry. Most builds have exactly
+// one, but some distributions may split modes across chunks — patching only
+// the first would leave the other mode in English.
+export function findHostChunks(assetsDir) {
+  const preferred = walkFiles(assetsDir, (f) => /chunk-entry-host-.*\.js$/i.test(path.basename(f)));
   const candidates = preferred.length ? preferred : walkFiles(assetsDir, (f) => f.endsWith('.js'));
+  const found = [];
   for (const file of candidates) {
     let text;
     try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
-    if (text.includes('devin-language') && /code:[`"']ja[`"']/.test(text)) return file;
+    if (text.includes('devin-language') && /=\[\{code:/.test(text) && /code:[`"']ja[`"']/.test(text)) found.push(file);
   }
-  return null;
+  return found;
+}
+
+export function findHostChunk(assetsDir) {
+  return findHostChunks(assetsDir)[0] ?? null;
 }
 
 function findFunctionNameBefore(source, index) {
@@ -85,13 +99,13 @@ export function resolveHostExports(source) {
 
   let languageListVar = null;
   let registryInitializer = null;
-  const lazyRegistryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+  const lazyRegistryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[\{code:[\s\S]{0,1500}?\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
   const lazyMatch = lazyRegistryRe.exec(source);
   if (lazyMatch) {
     languageListVar = lazyMatch[5];
     registryInitializer = findRegistryInitializer(source, lazyMatch.index);
   } else {
-    const legacyRe = /(?:^|[,;])([A-Za-z_$][\w$]*)=\[\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+    const legacyRe = /(?:^|[,;])([A-Za-z_$][\w$]*)=\[\{code:[\s\S]{0,1500}?\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
     const legacyMatch = legacyRe.exec(source);
     if (legacyMatch) languageListVar = legacyMatch[1];
   }

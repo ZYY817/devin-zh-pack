@@ -26,40 +26,50 @@ export function buildZhRegistryEntry({ preloadFn, mapDeps }) {
   return `{code:\`${ZH_LOCALE}\`,label:\`简体中文\`,translation:${loader(ZH_TRANSLATION_FILE)},review:${loader(ZH_REVIEW_FILE)}},`;
 }
 
-// Make a fresh install default to zh-CN when the user has not explicitly
-// chosen a language. The exact minified shape is small and stable across the
-// observed standalone builds; if it changes, leave the default untouched.
-export function patchFallbackLocaleSource(hostSource) {
-  const english = '||`en`}catch{return`en`}}';
-  const chinese = `||\`${ZH_LOCALE}\`}catch{return\`${ZH_LOCALE}\`}}`;
-  if (!hostSource.includes(english)) return { patched: false, source: hostSource };
-  return { patched: true, source: hostSource.replace(english, chinese) };
+// Discover the minified variable name of the language registry array
+// (`<var>=[{code:...`). The name changes between Devin builds (gu, $u, …),
+// so it must never be hardcoded.
+export function discoverRegistryAnchor(hostSource) {
+  const m = hostSource.match(/([A-Za-z_$][\w$]*)=\[\{code:/);
+  if (!m) throw new Error('在 host chunk 中找不到语言注册表（动态锚点 <var>=[{code:）');
+  return { varName: m[1], insertAt: m.index + m[1].length + 2 };
 }
 
-// Insert `{code:zh-CN, ...},` into the language registry. Older builds expose
-// a direct `gu=[` array; newer standalone builds lazy-initialize the array and
-// assign it inside a memoized function. The stable anchor in both layouts is
-// the built-in English entry.
+// Insert `{code:zh-CN, ...},` at the head of the language registry array.
 export function patchHostChunkSource(hostSource, entry) {
-  const withFallback = (source, patched) => {
-    const fallback = patchFallbackLocaleSource(source);
-    return { patched, source: fallback.source, defaultLocalePatched: fallback.patched };
-  };
   if (hostSource.includes(PATCH_MARKER)) {
-    return withFallback(hostSource, false);
+    return { patched: false, source: hostSource };
   }
-  const legacyIdx = hostSource.indexOf('gu=[');
-  if (legacyIdx >= 0) {
-    const at = legacyIdx + 'gu=['.length;
-    const source = hostSource.slice(0, at) + entry + hostSource.slice(at);
-    return withFallback(source, true);
+  // Devin 官方若哪天原生提供 zh-CN，不得重复注册。
+  if (hostSource.includes('code:`zh-CN`')) {
+    throw new Error('host chunk 已包含 zh-CN 注册项（Devin 可能已官方支持中文）——无需补丁，请直接还原并使用官方语言');
   }
-  const englishEntryRe = /\{code:[`"']en[`"'],label:[`"']English[`"']\},/;
-  const match = englishEntryRe.exec(hostSource);
-  if (!match) throw new Error('在 host chunk 中找不到语言注册表（gu=[ 或 English 语言项）');
-  const at = match.index + match[0].length;
-  const source = hostSource.slice(0, at) + entry + hostSource.slice(at);
-  return withFallback(source, true);
+  const { insertAt } = discoverRegistryAnchor(hostSource);
+  const source = hostSource.slice(0, insertAt) + entry + hostSource.slice(insertAt);
+  return { patched: true, source };
+}
+
+// The webview's localStorage is ephemeral in practice: a manually-set
+// devin-language does not survive a Devin restart, so the UI silently
+// falls back to English. Patch the locale getter's fallback default to
+// zh-CN. Users can still override with any locale via localStorage —
+// an explicitly stored value always wins over the fallback.
+// The minified local var holding the storage key is discovered dynamically.
+export function patchDefaultLocale(source) {
+  const m = source.match(/localStorage\.getItem\(([A-Za-z_$][\w$]*)\)\|\|`en`/);
+  if (!m) return { patched: false, source, reason: 'fallback-pattern-not-found' };
+  const v = m[1];
+  if (!source.includes(`${v}=\`devin-language\``)) {
+    return { patched: false, source, reason: 'key-var-mismatch' };
+  }
+  const needle = `localStorage.getItem(${v})||\`en\``;
+  if (source.indexOf(needle) !== source.lastIndexOf(needle)) {
+    return { patched: false, source, reason: 'fallback-pattern-not-unique' };
+  }
+  return {
+    patched: true,
+    source: source.replace(needle, `localStorage.getItem(${v})||\`zh-CN\``),
+  };
 }
 
 export function emitResourceChunk(resources) {
@@ -86,7 +96,11 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   const review = readJson(reviewFile);
   const names = discoverLoaderNames(hostSource);
   const entry = buildZhRegistryEntry(names);
-  const { patched, source: patchedSource, defaultLocalePatched } = patchHostChunkSource(hostSource, entry);
+  const { patched, source: entryPatched } = patchHostChunkSource(hostSource, entry);
+  // Second patch layer: zh-CN becomes the fallback default locale so the UI
+  // survives restarts without manual localStorage setup.
+  const localePatch = patchDefaultLocale(entryPatched);
+  const patchedSource = localePatch.source;
 
   const domDictFile = path.join(resourcesDir, 'dom-fallback.json');
   const runtimeFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'runtime', 'dom-fallback.js');
@@ -136,11 +150,14 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   fs.writeFileSync(path.join(outDir, ZH_REVIEW_FILE), emitTranslationChunk(review, domDict, runtimeSource), 'utf8');
   fs.writeFileSync(path.join(outDir, 'host-chunk.patched.js'), patchedSource, 'utf8');
 
+  if (!localePatch.patched) {
+    console.warn(`  警告：默认语言补丁未应用（${localePatch.reason}）——重启后界面可能回退英文`);
+  }
   const plan = {
     generatedAt: new Date().toISOString(),
     locale: ZH_LOCALE,
     needsPatch: patched,
-    defaultLocalePatched,
+    defaultLocalePatched: localePatch.patched,
     loaderNames: names,
     files: [ZH_TRANSLATION_FILE, ZH_REVIEW_FILE],
     patchedChunkFile: 'host-chunk.patched.js',

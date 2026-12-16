@@ -8,6 +8,14 @@
 - **验证**：`node src/cli/index.mjs verify --devin F:/Devin`
 - **状态**：已核对——translation/review missing=0、placeholderMismatch=0、tagMismatch=0，2026-12-16
 
+## 自动化测试
+
+- **位置**：`tests/`；锚点：`node --test` / `npm test`
+- **关系**：在临时目录构造假 Devin host 环境，不触碰真实安装
+- **约束**：覆盖安装/还原备份完整性、NLS 安全校验、注册表注入、默认语言补丁和 DOM 替换底层函数
+- **验证**：`npm test`
+- **状态**：已核对——40 例全部通过，2026-12-16
+
 ## 安装校验
 
 - **位置**：`src/detect/`、`src/install/` 与维护脚本式 hash 检查；尚无独立 `verifyInstall` 模块

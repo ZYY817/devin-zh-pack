@@ -161,9 +161,21 @@
       } catch (e) { /* ignore */ }
     }
 
-    // String.replace treats $-sequences in the REPLACEMENT specially ($&, $1…)
-    // — escape any dict value that contains a dollar sign.
-    function safeRep(s) { return s.indexOf('$') < 0 ? s : s.replace(/\$/g, '$$$$'); }
+    // Insert replacement into raw at the position of text — by index/slice, so
+    // neither $-sequences in the replacement nor irregular whitespace in the
+    // source can corrupt the result. Falls back to a whitespace-tolerant match
+    // when the collapsed text is not a literal substring of raw.
+    function escapeRe(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function replaceInRaw(raw, text, rep) {
+      var idx = raw.indexOf(text);
+      if (idx >= 0) return raw.slice(0, idx) + rep + raw.slice(idx + text.length);
+      var parts = text.split(' ');
+      var pat = '';
+      for (var i = 0; i < parts.length; i++) pat += (i ? '\\s+' : '') + escapeRe(parts[i]);
+      var m = raw.match(new RegExp(pat));
+      if (!m) return null;
+      return raw.slice(0, m.index) + rep + raw.slice(m.index + m[0].length);
+    }
 
     // No handled-set: React reuses text nodes via characterData, so a node
     // translated once may later carry new English. Successful replacements
@@ -180,14 +192,14 @@
         // Annotate runs before skip checks: '/'-prefixed commands are
         // unambiguous and menus wrap them in <code>/<kbd> (skip-tags).
         var ann = ANN[text];
-        if (ann) { node.nodeValue = raw.replace(text, text + '（' + safeRep(ann) + '）'); stats.anns++; return; }
+        if (ann) { var ra = replaceInRaw(raw, text, text + '（' + ann + '）'); if (ra !== null) { node.nodeValue = ra; stats.anns++; } return; }
         var tr = TRUSTED[text];
-        if (tr) { node.nodeValue = raw.replace(text, safeRep(tr)); stats.hits++; return; }
+        if (tr) { var rt = replaceInRaw(raw, text, tr); if (rt !== null) { node.nodeValue = rt; stats.hits++; } return; }
         // Digit patterns are unambiguous — allowed everywhere non-hard.
         if (HAS_DIGIT.test(text)) {
           for (var i = 0; i < RULES.length; i++) {
             var out = text.replace(RULES[i][0], RULES[i][1]);
-            if (out !== text) { node.nodeValue = raw.replace(text, out); stats.rules++; return; }
+            if (out !== text) { var rr = replaceInRaw(raw, text, out); if (rr !== null) { node.nodeValue = rr; stats.rules++; } return; }
           }
         }
         // In soft-skipped containers only long, unambiguous strings may use
@@ -198,7 +210,7 @@
           return;
         }
         var hit = DICT[text];
-        if (hit) { node.nodeValue = raw.replace(text, safeRep(hit)); stats.hits++; return; }
+        if (hit) { var rh = replaceInRaw(raw, text, hit); if (rh !== null) { node.nodeValue = rh; stats.hits++; } return; }
         stats.misses++;
         if (text.length <= 120 && UI_TAGS[parent.tagName]) recordMissing(text);
       } catch (e) { /* ignore */ }
@@ -215,11 +227,11 @@
           if (!v || v.length < 2 || !prefilter(v)) continue;
           var t = v.trim().replace(/\s+/g, ' ');
           var ann = ANN[t];
-          if (ann) { el.setAttribute(ATTRS[i], v.replace(t, t + '（' + ann + '）')); stats.anns++; continue; }
+          if (ann) { var aa = replaceInRaw(v, t, t + '（' + ann + '）'); if (aa !== null) { el.setAttribute(ATTRS[i], aa); stats.anns++; } continue; }
           var tr = TRUSTED[t];
-          if (tr) { el.setAttribute(ATTRS[i], v.replace(t, safeRep(tr))); stats.hits++; continue; }
+          if (tr) { var at = replaceInRaw(v, t, tr); if (at !== null) { el.setAttribute(ATTRS[i], at); stats.hits++; } continue; }
           var hit = DICT[t];
-          if (hit) { el.setAttribute(ATTRS[i], v.replace(t, safeRep(hit))); stats.hits++; }
+          if (hit) { var ah = replaceInRaw(v, t, hit); if (ah !== null) { el.setAttribute(ATTRS[i], ah); stats.hits++; } }
         }
       } catch (e) { /* ignore */ }
     }
@@ -249,7 +261,7 @@
                 if (ch.nodeType !== 3) continue;
                 var ct = ch.nodeValue.trim().replace(/\s+/g, ' ');
                 var cann = ANN[ct];
-                if (cann) { ch.nodeValue = ch.nodeValue.replace(ct, ct + '（' + cann + '）'); stats.anns++; }
+                if (cann) { var cr = replaceInRaw(ch.nodeValue, ct, ct + '（' + cann + '）'); if (cr !== null) { ch.nodeValue = cr; stats.anns++; } }
               }
             }
             if (!hard && node.firstChild) {
@@ -340,7 +352,7 @@
           // Window/document title is outside body — translate it once.
           var dt = document.title && document.title.trim().replace(/\s+/g, ' ');
           var dth = dt && (TRUSTED[dt] || DICT[dt]);
-          if (dth) document.title = document.title.replace(dt, safeRep(dth));
+          if (dth) { var nr = replaceInRaw(document.title, dt, dth); if (nr !== null) document.title = nr; }
         } catch (e) { /* ignore */ }
         walk(document.body);
       });
