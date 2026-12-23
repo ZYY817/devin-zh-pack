@@ -46,7 +46,7 @@
 - **关系**：官方语言选择会写入 localStorage 并 PUT 到服务器；初始化时服务器值可覆盖本地值。Devin 对 pseudo locale 有本地优先且不上传的特殊分支
 - **约束**：补丁注入的 `zh-CN` 不是服务器枚举值；若按官方语言路径上传会失败并弹出保存失败。当前补丁复用 pseudo locale 的本地-only 分支，把 pseudo code 从 `xxx` 结构性改为 `zh-CN`；生产版 pseudo localization 不启用，因此不影响用户功能
 - **验证**： patched host 中 `{code:\`zh-CN\`,label:\`XXX (Pseudo)\`}` 唯一存在且不再有 `code:\`xxx\``；真机切换简体中文不再出现保存失败 toast
-- **状态**：已核对——静态链路已验证，真机切换待用户确认，2026-12-23
+- **状态**：已核对——静态链路验证且用户真机确认切换正常，2026-12-23
 
 ## 中文资源
 
