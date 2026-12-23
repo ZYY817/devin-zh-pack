@@ -72,6 +72,39 @@ export function patchDefaultLocale(source) {
   };
 }
 
+// zh-CN is a client-side pack locale, not one of Devin's server-supported
+// language enum values. The stock language picker both writes localStorage and
+// PUTs the choice to /users/ui-language; for zh-CN that server write fails and
+// the app shows displayLanguage.saveFailed, then the server value (for example
+// zh-TW) wins again on the next initialization.
+//
+// Devin already has a local-only escape hatch for exactly this class of locale:
+// the pseudo locale object CD. Language persistence deliberately skips the
+// server mutation when code === CD.code, and the initialization hook treats
+// CD.code as a local override with priority over the server value. Production
+// builds never enable pseudo localization, so repurposing that object does not
+// remove any user-facing feature. Patch CD.code from xxx to zh-CN, making the
+// pack locale local-only instead of server-synchronized.
+export function patchLocalOnlyLocale(source) {
+  const pseudoRe = /\{code:`xxx`,label:`XXX \(Pseudo\)`\}/g;
+  const matches = [...source.matchAll(pseudoRe)];
+  if (matches.length === 0) {
+    if (source.includes('{code:`zh-CN`,label:`XXX (Pseudo)`}')) {
+      return { patched: true, source, alreadyPatched: true };
+    }
+    return { patched: false, source, reason: 'pseudo-locale-object-not-found' };
+  }
+  if (matches.length !== 1) {
+    return { patched: false, source, reason: 'pseudo-locale-object-not-unique' };
+  }
+  const original = matches[0][0];
+  const replacement = original.replace('code:`xxx`', `code:\`${ZH_LOCALE}\``);
+  return {
+    patched: true,
+    source: source.slice(0, matches[0].index) + replacement + source.slice(matches[0].index + original.length),
+  };
+}
+
 export function emitResourceChunk(resources) {
   return `export default ${JSON.stringify(resources)};\n`;
 }
@@ -100,7 +133,10 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   // Second patch layer: zh-CN becomes the fallback default locale so the UI
   // survives restarts without manual localStorage setup.
   const localePatch = patchDefaultLocale(entryPatched);
-  const patchedSource = localePatch.source;
+  // Third patch layer: keep zh-CN client-local so the server language enum
+  // cannot reject it or overwrite it with an officially supported locale.
+  const localOnlyPatch = patchLocalOnlyLocale(localePatch.source);
+  const patchedSource = localOnlyPatch.source;
 
   const domDictFile = path.join(resourcesDir, 'dom-fallback.json');
   const runtimeFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'runtime', 'dom-fallback.js');
@@ -153,11 +189,15 @@ export function buildPackage({ versionDir, hostSource, outDir, resourcesDir = 'r
   if (!localePatch.patched) {
     console.warn(`  警告：默认语言补丁未应用（${localePatch.reason}）——重启后界面可能回退英文`);
   }
+  if (!localOnlyPatch.patched) {
+    console.warn(`  警告：本地语言补丁未应用（${localOnlyPatch.reason}）——切换简体中文时可能提示服务器保存失败`);
+  }
   const plan = {
     generatedAt: new Date().toISOString(),
     locale: ZH_LOCALE,
     needsPatch: patched,
     defaultLocalePatched: localePatch.patched,
+    localOnlyLocalePatched: localOnlyPatch.patched,
     loaderNames: names,
     files: [ZH_TRANSLATION_FILE, ZH_REVIEW_FILE],
     patchedChunkFile: 'host-chunk.patched.js',

@@ -80,7 +80,7 @@ function escapeRegExp(text) {
 // where Hl/Vu are assembled inside memoized resource-builder functions.
 // Discover those minified names instead of depending on a fixed build hash.
 export function discoverLazyResourceBuilders(source) {
-  const registryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+  const registryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[(?:\{code:[\s\S]{0,1500}?)??\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
   const match = registryRe.exec(source);
   if (!match) return null;
   const translationVar = match[2];

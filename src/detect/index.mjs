@@ -99,13 +99,13 @@ export function resolveHostExports(source) {
 
   let languageListVar = null;
   let registryInitializer = null;
-  const lazyRegistryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[\{code:[\s\S]{0,1500}?\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+  const lazyRegistryRe = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)=\[(?:\{code:[\s\S]{0,1500}?)??\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
   const lazyMatch = lazyRegistryRe.exec(source);
   if (lazyMatch) {
     languageListVar = lazyMatch[5];
     registryInitializer = findRegistryInitializer(source, lazyMatch.index);
   } else {
-    const legacyRe = /(?:^|[,;])([A-Za-z_$][\w$]*)=\[\{code:[\s\S]{0,1500}?\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
+    const legacyRe = /(?:^|[,;])([A-Za-z_$][\w$]*)=\[(?:\{code:[\s\S]{0,1500}?)??\{code:[`"']en[`"'],label:[`"']English[`"']\}/;
     const legacyMatch = legacyRe.exec(source);
     if (legacyMatch) languageListVar = legacyMatch[1];
   }

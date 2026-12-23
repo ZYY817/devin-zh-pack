@@ -193,4 +193,65 @@ translation:
   settings.requestScopeCampaign: 成果
   worklog.metricProposalTrack: 分配成果
   worklog.metricProposalTracking: 已分配成果
+  settings.customizationPage.assetDetails.largePluginDescription: 超过 {{limit}} 的插件会减慢会话启动；当插件总体积过大时，会话可以跳过此插件。
+  awm.metrics: 指标
+  awm.primaryMetric: 主要指标
+  awm.goalMet: 已达标
+  admin.v2.home: 首页
+  admin.v2.findResults.acuUsage: ACU 用量
+  admin.v2.findResults.billingCycle: 计费周期
+  pokeMove.doneTitle: 你现在已经迁移到 Devin
+  pokeMove.maxOfferTitle: 免费获赠 {{months}} 个月 Devin Max
+  pokeMove.maxOfferDescription: 感谢你从 Poke 迁移过来。无需绑定银行卡。
+  pokeMove.maxOfferActivate: 激活 Devin Max
+  pokeMove.maxOfferActivateMax: 应用到我的套餐
+  pokeMove.alreadyMovedTitle: 已完成迁移
+  securityRedTeaming.setupBot.cta: 使用 {{botName}} 设置红队测试
+  securityRedTeaming.setupBot.createCta: 使用安全 {{botName}} 设置红队测试
+  linkedMcp.categories.write: 写入
+  linkedMcp.modes.deny: 拒绝
+  linkedMcp.actions.openInCustomize: 自定义
+  bots.profile.message: 消息
+  bots.profile.messagePlaceholder: 发消息给 {{name}}
+  deBotSideChat.direct.reviewPr: 审查此 PR
+  deBotSideChat.direct.openOncall: 打开 Devin Oncall
+  deBotSideChat.moreOptions: 更多选项
+  deBotSideChat.notNow: 暂不
+  adminOutcomePromotions.title: 成果优惠
+  adminOutcomePromotions.detailHeading: 成果优惠 {{promotionId}}
+  adminPromotionUsageVisibility.fieldLabel: 客户可见性
+  adminPromotionUsageVisibility.hideLabel: 对客户隐藏
+  linkedMcp.tokenScope.label: 令牌范围
+  linkedMcp.tokenScope.userLabel: 按成员
+  linkedMcp.toast.updateFailed: 更新 MCP 设置失败
+  releaseManager.materialUpdated: 已更新
+  releaseManager.materialChangesLoadFailed: 无法加载重要变更。
+  releaseManager.noMaterialChangesTitle: 暂无重要变更
+  releaseManager.backToMaterialChange: 返回重要变更
+  releaseManager.monitoringPlan: 监控计划
+  releaseManager.noMonitoringPlan: 未记录监控计划。
+  releaseManager.monitorIssues: 此监控发现的问题
+  releaseManager.noLinkedDeployments: 暂无关联部署。
+  releaseManager.materialChangeShowTeams: 显示所有团队
+  releaseManager.routingNotWatched: 未关注
+  releaseManager.routingWatchAllTeams: 关注所有团队
+  releaseManager.routingWatchTeam: 关注 {{team}}
+  releaseManager.pipelineChannel: 渠道
+  onboardingRedesign.setupCallTitle: 与 Devin 快速通话
+  onboardingRedesign.setupCallSessionTitle: 设置通话
+  onboardingRedesign.setupCallAgain: 再次通话
+  onboardingRedesign.setupCallProgressTitle: Devin 已了解的内容
+  onboardingRedesign.setupCallLabel: 设置通话 · 3–5 分钟
+  artifactShares.live: 实时
+  unifiedViewAnnouncement.badge: 新
+  customizeMcp.statusOn: 开启
+  customizeMcp.statusOff: 关闭
+  customizeMcp.healthNotSignedIn: 未登录
+  codeScan.scanSheetScanDepth: 扫描深度
+  findingAccess.searchPlaceholder: 搜索人员和群组
+  settings.customizeScopeFilter: 范围：{{selection}}
+  settings.startupPersonalPromo.workEndsOn: {{date}} 截止
+  settings.reviewBacktests.devinPromptNoLinks: [添加拉取请求链接，或说明使用哪些最近的拉取请求]
+  analyticsRevamp.productivityPreview.local.prLines: {{percent}} 由 Devin 完成
+  deBotSideChat.triggers.try_devin_security.action: 试用 Devin Security
 review: {}

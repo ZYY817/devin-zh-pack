@@ -7,6 +7,8 @@ import { CORE_DICTIONARY } from './dictionary.mjs';
 import { protectText, unprotectText, extractPlaceholders } from './protect.mjs';
 import { createProvider } from './providers.mjs';
 
+const ZERO_WIDTH_RE = /[\u200B-\u200F\uFEFF\u2060]/g;
+
 export function loadGlossary(resourcesDir) {
   const file = path.join(resourcesDir, 'glossary.yml');
   if (!exists(file)) return { terms: {}, text: '' };
@@ -27,14 +29,18 @@ export function loadMemory(resourcesDir) {
   const file = path.join(resourcesDir, 'translation-memory.json');
   if (!exists(file)) return {};
   const doc = readJson(file);
-  return doc.entries || {};
+  const out = {};
+  for (const [key, value] of Object.entries(doc.entries || {})) {
+    out[key] = typeof value === 'string' ? value.replace(ZERO_WIDTH_RE, '') : value;
+  }
+  return out;
 }
 
 export function saveMemory(resourcesDir, entries) {
   // Never persist results that still contain un-restored protection tokens.
   const clean = {};
   for (const [k, v] of Object.entries(entries)) {
-    if (typeof v === 'string' && !/⟦\d+⟧/.test(v)) clean[k] = v;
+    if (typeof v === 'string' && !/⟦\d+⟧/.test(v)) clean[k] = v.replace(ZERO_WIDTH_RE, '');
   }
   writeJson(path.join(resourcesDir, 'translation-memory.json'), {
     version: 1,
@@ -129,7 +135,7 @@ export async function translateResources(source, {
       }
       batch.forEach((item, j) => {
         const raw = translated?.[j];
-        const zh = raw ? unprotectText(raw, item.tokens) : null;
+        const zh = raw ? unprotectText(raw, item.tokens).replace(ZERO_WIDTH_RE, '') : null;
         if (zh && zh.trim()) {
           result[item.key] = zh;
           if (zh !== item.source) memory[item.source] = zh;

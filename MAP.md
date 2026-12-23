@@ -4,17 +4,17 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 
 | 模块 | 用途 | 详情 | 状态 |
 |---|---|---|---|
-| Devin 目标系统勘察 | 记录本机 Devin 版本、i18n 入口、资源文件和语言选择机制 | [docs/map/devin-target.md](docs/map/devin-target.md) | 已核对——适配 F:/Devin standalone chunk 2026-12-16 |
+| Devin 目标系统勘察 | 记录本机 Devin 版本、i18n 入口、资源文件和语言选择机制 | [docs/map/devin-target.md](docs/map/devin-target.md) | 已核对——适配 F:/Devin 1.149.1 standalone chunk 2026-12-23 |
 | 总体架构 | 定义提取、翻译、构建、安装、注入、兜底、验证流水线 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 已核对——主链路已实现 2026-12-03 |
 | 模块契约 | 定义 CLI、数据模型、模块边界与文件格式 | [docs/MODULES.md](docs/MODULES.md) | 已核对——按契约实现 2026-12-03 |
 | 路线图 | 定义 M0–M5 里程碑和退出条件 | [docs/ROADMAP.md](docs/ROADMAP.md) | 推测——设计未实现 |
 | 原生 i18n 决策 | 为什么走语言包而不是 OCR/DOM 翻译 | [docs/adr/0001-use-native-i18n.md](docs/adr/0001-use-native-i18n.md) | 已核对——2026-12-03 |
 | 安装策略决策 | 本地补丁为主、CDP 免修改为备 | [docs/adr/0002-install-strategy.md](docs/adr/0002-install-strategy.md) | 推测——待 POC |
 | 翻译资源规范 | 术语表、保护规则、翻译记忆与人工 override | [resources/](resources/) | 已核对——管线在用 2026-12-03 |
-| 核心流水线 | `src/detect/extract/diff/translate/build` 已实现并跑通；新增 `sync` 增量同步（当前 extract translation 38,723 条 / review 1,660 条，verify 占位符与标签 0 冲突） | [docs/map/core-pipeline.md](docs/map/core-pipeline.md) | 已核对——2026-12-16 |
-| 安装与注入 | `src/install` 已实现（兼容旧版 gu 注册表与新版 lazy registry，备份回滚）；`src/inject` CDP 未实现 | [docs/map/installation.md](docs/map/installation.md) | 已核对——适配 standalone chunk 2026-12-16 |
+| 核心流水线 | `src/detect/extract/diff/translate/build` 已实现并跑通；新增 `sync` 增量同步（当前 extract translation 42,213 条 / review 1,707 条，verify 占位符与标签 0 冲突） | [docs/map/core-pipeline.md](docs/map/core-pipeline.md) | 已核对——2026-12-23 |
+| 安装与注入 | `src/install` 已实现（兼容旧版 gu 注册表与新版 lazy registry，备份回滚）；`src/inject` CDP 未实现 | [docs/map/installation.md](docs/map/installation.md) | 已核对——适配 1.149.1 standalone chunk 2026-12-23 |
 | 运行时与兜底 | `src/runtime/dom-fallback.js`（随翻译 chunk 加载）+ `resources/dom-fallback.json` 词典 | [docs/map/runtime.md](docs/map/runtime.md) | 已核对——已实现并安装，渲染待确认 |
-| 验证体系 | `verify`、`nls-scan`、hash/语法校验、`node --test` 自动化测试可用；人工验收闭环仍需用户确认 | [docs/map/qa.md](docs/map/qa.md)；[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)；[tests/README.md](tests/README.md) | 已核对——安装/还原/NLS/补丁注入已覆盖，2026-12-16 |
+| 验证体系 | `verify`、`nls-scan`、hash/语法校验、`node --test` 自动化测试可用；人工验收闭环仍需用户确认 | [docs/map/qa.md](docs/map/qa.md)；[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)；[tests/README.md](tests/README.md) | 已核对——安装/还原/NLS/补丁注入/跨版本基线已覆盖，2026-12-23 |
 
 已核对（2026-12-03）：`src/cli/index.mjs` 已实现 doctor/extract/translate/diff/build/install/restore/verify；`resources/versions/1.141.2/` 已生成 en+zh-CN 资源；`dist/1.141.2/` 已产出补丁产物；补丁已安装到本机 Devin，zh-CN 语言项注入 `gu` 注册表。
 
@@ -43,4 +43,6 @@ Devin Desktop 非官方中文语言包。核心路线是接入 `devin-webapp-hos
 
 已核对（2026-12-16）：Devin 1.141.2 的 host bundle 再次更新为 `chunk-entry-host-standalone-DwSKhzmG.js`；结构化检测/提取/构建路径无需改动即可识别。重新提取 translation 38,723 条 / review 1,660 条；本轮主要新增 `awm.*` Outcome/团队管理和预算相关文案。google-free 出现 HTTP 429 后新增 `mymemory` provider，并新增默认 `auto` provider（google-free 失败后自动回退 MyMemory），`sync`/`repair-untranslated`/`nls-sync`/`update` 默认使用 auto；`sync` 不再把英文 passthrough 当作可复用译文，翻译记忆也不再保存与英文原文完全相同的 provider 结果，避免一次限流/故障永久污染后续适配。`repair-untranslated` 修复 259 条 translation + 1 条 review；人工 overrides 增至 186 条，其中重点校正 awm 团队/成果界面术语。当前 verify：translation 98.8%（38,256/38,723）、review 99.2%（1,647/1,660），missing/占位符/标签错误均为 0；webapp 补丁与 NLS 补丁已安装，最新 a374cee... NLS 缓存残留英文约 205，host/translation/review 安装文件 hash 与 dist 一致，pristine backup hash 与 patch-plan original 一致，6 个构建/安装 JS 文件 module 语法检查通过。合并远端加固分支后，`npm test` 40 例全部通过；已用合并后的构建器重新生成并安装补丁，`defaultLocalePatched=true`，rollback 中的 backupSha256 校验字段与 pristine backup 一致。
 
-未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）；本轮 DwSKhzmG 安装后的真机渲染仍待用户完整重启确认。
+已核对（2026-12-23）：Devin 升级为 **1.149.1**，host bundle 更新为 `chunk-entry-host-standalone-C0JoDnM_.js`，中文补丁因版本升级被覆盖。结构化检测/提取/构建仍可直接识别；重新提取 translation 42,213 条 / review 1,707 条。因版本号目录变化，新增 `src/resources/baseline.mjs`：`sync` 在新版本目录没有译文时自动选择最新旧版本 en+zh-CN 资源作为基线，本轮复用 37,822+1,604 条，仅补译新增/变化及历史英文 passthrough；`update` 不再因新版本目录暂无资源而退出，并且会依次执行 sync → build → install → nls-sync → nls-apply。google-free / MyMemory 均出现 HTTP 429 后新增 `google-clients5` provider（重复 q 参数批量返回，auto 默认优先），并把长 batch 的 GET 长度错误递归拆分；翻译管线会清除机翻引入的零宽控制字符。当前 verify：translation 98.8%（41,699/42,213）、review 99.2%（1,694/1,707），missing/placeholder/tag 错误均为 0；人工 overrides 表增至 247 条（含跨版本兼容条目），并重点校正 release manager / MCP token scope / setup call 等新界面高频术语。webapp 补丁已重新构建安装，host/translation/review hash 与 dist 一致，pristine backup hash 与 patch-plan original 一致，`defaultLocalePatched=true`；最新 0f40b858... NLS 缓存 total=35,059，补译词典 6,938 条并应用 20,662 处后残留英文约 243（主要为产品名、快捷键、枚举值、人名和协议缩写）。`npm test` 51 例全部通过；当前已打补丁 host 可直接提取 translation 42,213 / review 1,707；构建/安装 JS module 语法检查通过。切换简体中文报 `displayLanguage.saveFailed` 的根因已定位为服务器 `/users/ui-language` 不接受本地注入的 `zh-CN` 并会用服务器语言覆盖本地选择；构建新增第三层本地语言补丁（pseudo locale code `xxx` → `zh-CN`），利用原生 local-only 分支跳过服务器 PUT 并让 zh-CN 优先于服务器值。补丁已重建安装，`defaultLocalePatched=true`、`localOnlyLocalePatched=true`，hash 校验一致；真机切换仍待用户重启后确认。
+
+未覆盖/未知：自动化模板卡片的**描述长文**需 missing 收集回灌；`src/inject` CDP 免修改模式未实现；`out/nls.messages.json`（无语言包时的兜底路径）未翻译（当前 zh-cn 配置不走它）；本轮 1.149.1/C0JoDnM_ 安装后的真机渲染仍待用户完整重启确认。

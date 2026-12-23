@@ -14,6 +14,7 @@ import { diffResources } from '../diff/index.mjs';
 import { findNlsCaches, scanNlsFile, applyNlsTranslations } from '../nls/index.mjs';
 import { exists, readJson, writeJson } from '../lib/fs.mjs';
 import { flattenResources, mapResourceStrings } from '../resources/index.mjs';
+import { chooseResourceBaseline } from '../resources/baseline.mjs';
 import { extractPlaceholders } from '../translate/protect.mjs';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -75,7 +76,7 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
   doctor                          检测 Devin 安装、host chunk、中文包安装状态
   extract [--root DIR]            提取英文 i18next 资源到 resources/versions/<ver>/
   translate [选项]                生成 zh-CN 资源
-      --provider NAME             echo|auto|google-free|mymemory|libretranslate|openai（翻译默认 echo；同步/修复默认 auto）
+      --provider NAME             echo|auto|google-clients5|google-free|mymemory|libretranslate|openai（翻译默认 echo；同步/修复默认 auto）
       --endpoint URL              libretranslate/openai base url
       --api-key KEY               provider key（openai 也读 OPENAI_API_KEY）
       --model NAME                openai 模型名
@@ -89,7 +90,7 @@ const HELP = `devin-zh-pack — Devin 非官方中文语言包
   restore [--version V] [--yes]   还原补丁（默认 dry-run）
   verify [--version V]            校验中文资源完整性（key/占位符/标签/覆盖率）
   repair-untranslated [选项]      重新机翻仍为英文的条目，修复历史翻译记忆污染
-  update [--yes] [--skip-sync]    升级后一键适配：同步翻译 → 重建 → 安装 webapp 补丁 + NLS 补丁
+  update [--yes] [--skip-sync]    升级后一键适配：同步翻译 → 重建 → 安装 webapp 补丁 + 同步/安装 NLS 补丁
   collect-missing --file JSON     将 missing 收集结果（英文数组）并入 dom-fallback 词典待翻译
   nls-scan                        扫描 VS Code NLS 缓存中仍为英文的条目数
   nls-sync [选项]                 用 provider 补最新 NLS 缓存缺失的英文条目词典
@@ -208,8 +209,12 @@ async function main() {
         const enFlat = flattenResources(en);
         const enFile = path.join(vd, `en.${ns}.json`);
         const zhFile = path.join(vd, `zh-CN.${ns}.json`);
-        const oldZhTree = exists(zhFile) ? readJson(zhFile) : {};
-        const oldEn = exists(enFile) ? flattenResources(readJson(enFile)) : {};
+        const baseline = chooseResourceBaseline(VERSIONS_DIR, target.version, ns);
+        if (baseline.reusedFrom) console.log(`  复用 ${path.basename(baseline.reusedFrom)} 的旧版译文基线`);
+        const baselineEnFile = path.join(baseline.dir, `en.${ns}.json`);
+        const baselineZhFile = path.join(baseline.dir, `zh-CN.${ns}.json`);
+        const oldZhTree = exists(baselineZhFile) ? readJson(baselineZhFile) : {};
+        const oldEn = exists(baselineEnFile) ? flattenResources(readJson(baselineEnFile)) : {};
         const oldZh = flattenResources(oldZhTree);
         const reusable = {};
         const gaps = {};
@@ -288,7 +293,7 @@ async function main() {
       const outDir = path.join(DIST_DIR, version);
       const { plan } = buildPackage({ versionDir: vd, hostSource: originalHostSource(t), outDir });
       console.log(`已构建 → ${outDir}`);
-      console.log(`  需要补丁: ${plan.needsPatch}  preload=${plan.loaderNames.preloadFn} mapDeps=${plan.loaderNames.mapDeps}`);
+      console.log(`  需要补丁: ${plan.needsPatch}  preload=${plan.loaderNames.preloadFn} mapDeps=${plan.loaderNames.mapDeps} defaultLocale=${plan.defaultLocalePatched} localOnly=${plan.localOnlyLocalePatched}`);
       return;
     }
 
@@ -413,13 +418,10 @@ async function main() {
       const vd = versionDir(t.version);
       console.log(`Devin 版本: ${t.version}`);
       if (!exists(path.join(vd, 'zh-CN.translation.json'))) {
-        console.log(`没有 ${t.version} 的中文资源（当前包仅适配已发布资源版本）。`);
-        console.log('请等本项目更新对应版本资源，或回退 Devin 到匹配版本。');
-        process.exitCode = 1;
-        return;
+        console.log(`当前版本暂无中文资源，将由 sync 复用最新旧版译文基线并创建 ${t.version} 资源。`);
       }
       const dry = !has('yes');
-      console.log(dry ? '[dry-run] 将执行: sync → build → install → nls-apply' : '执行: sync → build → install → nls-apply');
+      console.log(dry ? '[dry-run] 将执行: sync → build → install → nls-sync → nls-apply' : '执行: sync → build → install → nls-sync → nls-apply');
       if (dry) return;
       if (!has('skip-sync')) {
         const syncArgs = [process.argv[1], 'sync', '--provider', String(opt('provider', 'auto'))];
@@ -441,6 +443,19 @@ async function main() {
       console.log(`build → ${outDir}（补丁=${pkg.plan.needsPatch}）`);
       const res = installPack({ target: t, distDir: outDir, yes: true });
       for (const a of res.actions) console.log(`  ${a}`);
+      if (!has('skip-nls-sync')) {
+        const nlsSyncArgs = [process.argv[1], 'nls-sync', '--provider', String(opt('provider', 'auto'))];
+        for (const name of ['batch', 'delay-ms', 'endpoint', 'api-key', 'model', 'base-url']) {
+          const value = opt(name);
+          if (value !== undefined && value !== true) nlsSyncArgs.push(`--${name}`, String(value));
+        }
+        const nlsSyncRun = spawnSync(process.execPath, nlsSyncArgs, { stdio: 'inherit' });
+        if (nlsSyncRun.error) throw nlsSyncRun.error;
+        if (nlsSyncRun.status !== 0) {
+          process.exitCode = nlsSyncRun.status ?? 1;
+          return;
+        }
+      }
       const nlsFile = nlsDictPath();
       if (exists(nlsFile)) {
         const dict = readJson(nlsFile);

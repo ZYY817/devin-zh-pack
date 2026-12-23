@@ -4,10 +4,10 @@
 
 - **别名**：install、patcher、持久模式
 - **位置**：`src/install/index.mjs`；锚点：`installPack`
-- **关系**：读取 `patch-plan.json` 和目标 host chunk；备份原始文件；复制 zh-CN 资源到 assets/；原子写入带 `zh-CN` 注册项和默认语言兜底的补丁 host chunk；写回滚清单
+- **关系**：读取 `patch-plan.json` 和目标 host chunk；备份原始文件；复制 zh-CN 资源到 assets/；原子写入带 `zh-CN` 注册项、默认语言兜底和本地语言同步修正的补丁 host chunk；写回滚清单
 - **约束**：默认 dry-run；写入前备份；备份被污染（内容是补丁版）时拒绝安装；hash 不匹配时拒绝覆盖；写入顺序为失败安全的（资源先复制、host chunk 最后原子写入、清单收尾）
 - **验证**：`node --test` 中 install 用例；`node src/cli/index.mjs install`（dry-run）与 `node src/cli/index.mjs install --yes`
-- **状态**：已核对——实现并适配 standalone chunk；新版 `DwSKhzmG` bundle 已安装并备份，2026-12-16
+- **状态**：已核对——实现并适配 standalone chunk；1.149.1 新版 `C0JoDnM_` bundle 已安装并备份，2026-12-23
 
 ## NLS 缓存补丁
 
@@ -16,7 +16,7 @@
 - **关系**：读取 `%APPDATA%/Devin/clp/**/nls.messages.json`，按 `resources/nls-translations.json` 原地替换数组中的英文条目；写入前备份到 `clp/.devin-zh-backup/`
 - **约束**：数组长度和下标不能变；`{0}` 占位符与 `&&` 助记符数量必须一致；缓存重建后可重放
 - **验证**：`node src/cli/index.mjs nls-scan`、`nls-apply --yes`、`nls-restore --yes`
-- **状态**：已核对——新版 a374cee... 缓存已应用，残留英文约 205，2026-12-16
+- **状态**：已核对——1.149.1 新版 0f40b858... 缓存已应用，残留英文约 243，2026-12-23
 
 ## NLS 词典同步
 
@@ -24,15 +24,15 @@
 - **关系**：选择最新修改时间的 NLS 缓存，收集词典未覆盖的唯一英文条目，用 provider 翻译后追加到 `resources/nls-translations.json`
 - **约束**：跳过空译文、保护标记残留、占位符不一致和助记符丢失的译文
 - **验证**：运行后最新缓存的未覆盖唯一英文数下降；`nls-apply` 无 unsafe 暴增
-- **状态**：已核对——2026-12-10
+- **状态**：已核对——2026-12-23
 
 ## 升级后一键适配
 
 - **位置**：`src/cli/index.mjs` 的 `update` 命令；`安装.cmd` 默认调用
-- **关系**：先执行 `sync` 重新提取当前英文资源并增量补译，再 build/install webapp 补丁，最后重放 NLS 补丁；`--skip-sync` 只重放已有资源；翻译默认使用 `auto` provider（google-free 失败时回退 MyMemory）
+- **关系**：先执行 `sync` 重新提取当前英文资源并增量补译，再 build/install webapp 补丁，随后执行 `nls-sync` 补最新 NLS 词典并重放 NLS 补丁；`--skip-sync` 只重放已有 web 资源，`--skip-nls-sync` 跳过 NLS 词典补译；翻译默认使用 `auto` provider（优先 google-clients5，失败时回退 google-free / MyMemory）
 - **约束**：构建时使用 rollback 备份中的 pristine host chunk，避免把已补丁 chunk 的 hash 当作原始 hash；版本不匹配或构建产物缺失时拒绝安装
 - **验证**：`node src/cli/index.mjs update` dry-run；实际安装后 host/assets hash 与 dist 一致，backup hash 与 patch-plan original 一致
-- **状态**：已核对——2026-12-16
+- **状态**：已核对——2026-12-23
 
 ## CDP 注入
 

@@ -34,6 +34,43 @@ export function libreTranslateProvider(endpoint, apiKey = null) {
   };
 }
 
+
+export function googleClients5Provider() {
+  const base = 'https://clients5.google.com/translate_a/t';
+  const request = async (texts) => {
+    const params = new URLSearchParams({ client: 'dict-chrome-ex', sl: 'en', tl: 'zh-CN' });
+    for (const text of texts) params.append('q', text);
+    const res = await fetch(`${base}?${params}`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} @ google-clients5`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('google-clients5 返回结构异常');
+    return data.map((item) => (typeof item === 'string' ? item : String(item?.[0] ?? '')));
+  };
+  const translateBatch = async (texts) => {
+    if (!texts.length) return [];
+    try {
+      const out = await request(texts);
+      if (out.length !== texts.length) throw new Error(`google-clients5 翻译数量不匹配: 输入 ${texts.length} 输出 ${out.length}`);
+      return out;
+    } catch (error) {
+      // Very long batches can exceed the GET URL limit. Split them recursively
+      // so one long batch does not degrade into one request per string here.
+      if (texts.length > 1 && /HTTP (400|413|414)/.test(error.message)) {
+        const mid = Math.ceil(texts.length / 2);
+        return [
+          ...(await translateBatch(texts.slice(0, mid))),
+          ...(await translateBatch(texts.slice(mid))),
+        ];
+      }
+      throw error;
+    }
+  };
+  return { name: 'google-clients5', translate: translateBatch };
+}
+
 export function googleFreeProvider() {
   const base = 'https://translate.googleapis.com/translate_a/single';
   const translateJoined = async (joined) => {
@@ -147,7 +184,8 @@ export function openAiCompatibleProvider({ baseUrl, apiKey, model, glossaryText 
 export function createProvider(name, opts) {
   switch (name) {
     case 'echo': return echoProvider();
-    case 'auto': return fallbackProvider([googleFreeProvider(), myMemoryProvider()]);
+    case 'auto': return fallbackProvider([googleClients5Provider(), googleFreeProvider(), myMemoryProvider()]);
+    case 'google-clients5': return googleClients5Provider();
     case 'google-free': return googleFreeProvider();
     case 'mymemory': return myMemoryProvider();
     case 'libretranslate': return libreTranslateProvider(opts.endpoint, opts.apiKey);
@@ -158,7 +196,7 @@ export function createProvider(name, opts) {
       glossaryText: opts.glossaryText,
     });
     default:
-      throw new Error(`未知翻译 provider: ${name}（可选 echo|auto|google-free|mymemory|libretranslate|openai）`);
+      throw new Error(`未知翻译 provider: ${name}（可选 echo|auto|google-clients5|google-free|mymemory|libretranslate|openai）`);
   }
 }
 

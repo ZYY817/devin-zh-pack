@@ -25,3 +25,9 @@ test('detect：legacy registry 中 English 不是第一项时仍可定位语言�
   const r = resolveHostExports(source);
   assert.equal(r.languageList, 'G');
 });
+
+test('detect：未补丁的 lazy registry（English 在第一项）仍可解析语言列表', () => {
+  const source = 'nd=ql,rd=Ku,id=[{code:`en`,label:`English`},{code:`ja`}];export {id as Vf};';
+  const r = resolveHostExports(source);
+  assert.equal(r.languageList, 'Vf');
+});

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { applyNlsTranslations, scanNlsFile } from '../src/nls/index.mjs';
-import { patchHostChunkSource, buildZhRegistryEntry, discoverLoaderNames, patchDefaultLocale } from '../src/build/index.mjs';
+import { patchHostChunkSource, buildZhRegistryEntry, discoverLoaderNames, patchDefaultLocale, patchLocalOnlyLocale } from '../src/build/index.mjs';
 
 function tmpFile(content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devin-zh-nls-'));
@@ -159,4 +159,34 @@ test('默认语言补丁：模式不唯一时拒绝（防止误伤）', () => {
   const { patched, reason } = patchDefaultLocale(host);
   assert.equal(patched, false);
   assert.equal(reason, 'fallback-pattern-not-unique');
+});
+
+
+// ---------- 本地语言/服务器同步补丁 ----------
+
+test('本地语言补丁：pseudo locale code 从 xxx 改为 zh-CN', () => {
+  const host = 'CD={code:`xxx`,label:`XXX (Pseudo)`};function JS(e,t){ol(e),e!==CD.code&&t(e)}';
+  const { patched, source } = patchLocalOnlyLocale(host);
+  assert.equal(patched, true);
+  assert.ok(source.includes('{code:`zh-CN`,label:`XXX (Pseudo)`}'));
+  assert.ok(!source.includes('code:`xxx`'));
+});
+
+test('本地语言补丁：已补丁对象可幂等识别', () => {
+  const host = 'CD={code:`zh-CN`,label:`XXX (Pseudo)`}';
+  const r = patchLocalOnlyLocale(host);
+  assert.equal(r.patched, true);
+  assert.equal(r.alreadyPatched, true);
+  assert.equal(r.source, host);
+});
+
+test('本地语言补丁：对象不存在或不唯一时安全拒绝', () => {
+  assert.deepEqual(
+    patchLocalOnlyLocale('nothing here'),
+    { patched: false, source: 'nothing here', reason: 'pseudo-locale-object-not-found' },
+  );
+  const duplicated = '{code:`xxx`,label:`XXX (Pseudo)`};x={code:`xxx`,label:`XXX (Pseudo)`}';
+  const r = patchLocalOnlyLocale(duplicated);
+  assert.equal(r.patched, false);
+  assert.equal(r.reason, 'pseudo-locale-object-not-unique');
 });
